@@ -1,0 +1,20 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "types": [
+      "node"
+    ],
+    "paths": {
+      "@world/domain": [
+        "../../packages/domain/src/index.ts"
+      ],
+      "@world/server": [
+        "../../packages/server/src/index.ts"
+      ]
+    }
+  },
+  "include": [
+    "src/**/*.ts"
+  ]
+}

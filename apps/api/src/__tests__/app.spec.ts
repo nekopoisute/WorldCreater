@@ -1,0 +1,106 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { afterEach, describe, expect, it } from "vitest";
+import { buildApp } from "../app";
+import type { AppConfig } from "../config";
+
+describe("api app", () => {
+  const tempDirs: string[] = [];
+
+  afterEach(async () => {
+    await Promise.all(tempDirs.map((dir) => rm(dir, { recursive: true, force: true })));
+    tempDirs.length = 0;
+  });
+
+  it("POST /api/projects creates a project and GET /api/projects lists it", async () => {
+    const dataRoot = await mkdtemp(join(tmpdir(), "world-api-"));
+    tempDirs.push(dataRoot);
+    const config: AppConfig = { data_root: dataRoot };
+    const app = buildApp(config);
+
+    const createResponse = await app.inject({
+      method: "POST",
+      url: "/api/projects",
+      payload: {
+        title: "Storm Court",
+        summary: "A sea kingdom",
+        default_language: "en-US"
+      }
+    });
+
+    expect(createResponse.statusCode).toBe(201);
+
+    const listResponse = await app.inject({
+      method: "GET",
+      url: "/api/projects"
+    });
+
+    expect(listResponse.statusCode).toBe(200);
+    expect(listResponse.json()).toEqual([
+      expect.objectContaining({
+        id: "storm-court",
+        title: "Storm Court"
+      })
+    ]);
+
+    await app.close();
+  });
+
+  it("POST /api/projects/:projectId/modules saves a module and GET lists it", async () => {
+    const dataRoot = await mkdtemp(join(tmpdir(), "world-api-"));
+    tempDirs.push(dataRoot);
+    const config: AppConfig = { data_root: dataRoot };
+    const app = buildApp(config);
+
+    const createProjectResponse = await app.inject({
+      method: "POST",
+      url: "/api/projects",
+      payload: {
+        title: "Archive",
+        summary: "",
+        default_language: "en-US"
+      }
+    });
+
+    expect(createProjectResponse.statusCode).toBe(201);
+
+    const saveModuleResponse = await app.inject({
+      method: "POST",
+      url: "/api/projects/archive/modules",
+      payload: {
+        id: "rule-blood-oath",
+        type: "rule",
+        title: "Blood Oath",
+        summary: "No betrayal allowed.",
+        parent_id: null,
+        tags: ["law"],
+        references: [],
+        constraints: ["No betrayal"],
+        status: "draft",
+        content: "Anyone who breaks the oath is exiled.",
+        source: {
+          kind: "user",
+          created_at: "2026-04-05T00:00:00.000Z"
+        }
+      }
+    });
+
+    expect(saveModuleResponse.statusCode).toBe(201);
+
+    const listModulesResponse = await app.inject({
+      method: "GET",
+      url: "/api/projects/archive/modules"
+    });
+
+    expect(listModulesResponse.statusCode).toBe(200);
+    expect(listModulesResponse.json()).toEqual([
+      expect.objectContaining({
+        id: "rule-blood-oath",
+        type: "rule"
+      })
+    ]);
+
+    await app.close();
+  });
+});
