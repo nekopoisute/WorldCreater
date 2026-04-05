@@ -184,4 +184,19 @@ describe("project-service persistence", () => {
     const afterManifest = await readFile(manifestPath, "utf-8");
     expect(afterManifest).toBe(beforeManifest);
   });
+
+  it("createProject validation failure does not leave orphaned directory", async () => {
+    const dataRoot = await mkdtemp(join(tmpdir(), "world-server-"));
+    tempDirs.push(dataRoot);
+
+    await expect(
+      createProject(dataRoot, {
+        title: "",
+        summary: "invalid",
+        default_language: "en-US"
+      })
+    ).rejects.toThrow();
+
+    await expect(stat(join(dataRoot, "project"))).rejects.toThrow();
+  });
 });

@@ -38,12 +38,6 @@ export async function createProject(
 ): Promise<ProjectManifest & { root_dir: string }> {
   const now = new Date().toISOString();
   const id = slugifyTitle(input.title);
-  const rootDir = join(dataRoot, id);
-
-  await mkdir(rootDir, { recursive: false });
-  for (const directory of PROJECT_SUBDIRECTORIES) {
-    await mkdir(join(rootDir, directory), { recursive: true });
-  }
 
   const manifest = projectManifestSchema.parse({
     id,
@@ -54,6 +48,12 @@ export async function createProject(
     created_at: now,
     updated_at: now
   });
+
+  const rootDir = join(dataRoot, id);
+  await mkdir(rootDir, { recursive: false });
+  for (const directory of PROJECT_SUBDIRECTORIES) {
+    await mkdir(join(rootDir, directory), { recursive: true });
+  }
 
   await writeFile(join(rootDir, "project.json"), JSON.stringify(manifest, null, 2));
 
