@@ -8,16 +8,42 @@ export type ProjectIndex = {
   duplicate_ids: string[];
 };
 
+function stableSerialize(value: unknown): string {
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => stableSerialize(item)).join(",")}]`;
+  }
+
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    const keys = Object.keys(record).sort();
+    return `{${keys.map((key) => `${JSON.stringify(key)}:${stableSerialize(record[key])}`).join(",")}}`;
+  }
+
+  return JSON.stringify(value);
+}
+
+function compareModulesDeterministically(left: WorldModule, right: WorldModule): number {
+  const idCompare = left.id.localeCompare(right.id);
+  if (idCompare !== 0) {
+    return idCompare;
+  }
+
+  const typeCompare = left.type.localeCompare(right.type);
+  if (typeCompare !== 0) {
+    return typeCompare;
+  }
+
+  return stableSerialize(left).localeCompare(stableSerialize(right));
+}
+
+export function sortModulesDeterministically(modules: WorldModule[]): WorldModule[] {
+  return [...modules].sort(compareModulesDeterministically);
+}
+
 export function buildProjectIndex(modules: WorldModule[]): ProjectIndex {
   const by_id: Record<string, WorldModule> = {};
   const idCounts: Record<string, number> = {};
-  const sortedModules = [...modules].sort((left, right) => {
-    const idCompare = left.id.localeCompare(right.id);
-    if (idCompare !== 0) {
-      return idCompare;
-    }
-    return left.type.localeCompare(right.type);
-  });
+  const sortedModules = sortModulesDeterministically(modules);
 
   for (const module of sortedModules) {
     idCounts[module.id] = (idCounts[module.id] ?? 0) + 1;

@@ -1,5 +1,5 @@
 import type { WorldModule } from "@world/domain";
-import { buildProjectIndex } from "./index-service";
+import { buildProjectIndex, sortModulesDeterministically } from "./index-service";
 
 export type ValidationIssue = {
   severity: "error";
@@ -12,7 +12,7 @@ export type ValidationIssue = {
 export function validateModules(modules: WorldModule[]): ValidationIssue[] {
   const index = buildProjectIndex(modules);
   const issues: ValidationIssue[] = [];
-  const sortedModules = [...modules].sort((left, right) => left.id.localeCompare(right.id));
+  const sortedModules = sortModulesDeterministically(modules);
 
   for (const duplicateId of index.duplicate_ids) {
     issues.push({

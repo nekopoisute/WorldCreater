@@ -85,4 +85,27 @@ describe("validation-service", () => {
       })
     );
   });
+
+  it("indexing and validation are deterministic for same-id same-type duplicates", () => {
+    const variantA = makeModule({
+      id: "shared-id",
+      type: "rule",
+      title: "Alpha",
+      references: ["missing-a"]
+    });
+    const variantB = makeModule({
+      id: "shared-id",
+      type: "rule",
+      title: "Beta",
+      references: ["missing-b"]
+    });
+
+    const firstIndex = buildProjectIndex([variantA, variantB]);
+    const secondIndex = buildProjectIndex([variantB, variantA]);
+    const firstIssues = validateModules([variantA, variantB]);
+    const secondIssues = validateModules([variantB, variantA]);
+
+    expect(firstIndex.by_id["shared-id"]).toEqual(secondIndex.by_id["shared-id"]);
+    expect(firstIssues).toEqual(secondIssues);
+  });
 });
