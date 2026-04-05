@@ -103,4 +103,57 @@ describe("api app", () => {
 
     await app.close();
   });
+
+  it("POST /api/projects/:projectId/review returns validation issues", async () => {
+    const dataRoot = await mkdtemp(join(tmpdir(), "world-api-"));
+    tempDirs.push(dataRoot);
+    const config: AppConfig = { data_root: dataRoot };
+    const app = buildApp(config);
+
+    await app.inject({
+      method: "POST",
+      url: "/api/projects",
+      payload: {
+        title: "Skyfall",
+        summary: "Storm-wrapped islands",
+        default_language: "zh-CN"
+      }
+    });
+
+    await app.inject({
+      method: "POST",
+      url: "/api/projects/skyfall/modules",
+      payload: {
+        id: "civ-cloudcourt",
+        type: "civilization",
+        title: "Cloud Court",
+        summary: "Aerial monarchy",
+        parent_id: null,
+        tags: [],
+        references: ["rule-missing"],
+        constraints: [],
+        status: "draft",
+        content: "The court survives above the storms.",
+        source: {
+          kind: "user",
+          created_at: "2026-04-05T00:00:00.000Z"
+        }
+      }
+    });
+
+    const reviewResponse = await app.inject({
+      method: "POST",
+      url: "/api/projects/skyfall/review"
+    });
+
+    expect(reviewResponse.statusCode).toBe(200);
+    expect(reviewResponse.json()).toEqual([
+      expect.objectContaining({
+        code: "missing_reference",
+        module_id: "civ-cloudcourt"
+      })
+    ]);
+
+    await app.close();
+  });
 });
