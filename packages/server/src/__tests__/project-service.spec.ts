@@ -125,4 +125,63 @@ describe("project-service persistence", () => {
     const projects = await listProjects(dataRoot);
     expect(projects.map((project) => project.id)).toEqual(["new-republic", "old-empire"]);
   });
+
+  it("createProject rejects duplicate slug collisions", async () => {
+    const dataRoot = await mkdtemp(join(tmpdir(), "world-server-"));
+    tempDirs.push(dataRoot);
+
+    const firstProject = await createProject(dataRoot, {
+      title: "Storm Court",
+      summary: "First",
+      default_language: "en-US"
+    });
+
+    await expect(
+      createProject(dataRoot, {
+        title: "storm---court",
+        summary: "Second",
+        default_language: "en-US"
+      })
+    ).rejects.toThrow();
+
+    const manifestRaw = await readFile(join(firstProject.root_dir, "project.json"), "utf-8");
+    const manifest = JSON.parse(manifestRaw) as { title: string };
+    expect(manifest.title).toBe("Storm Court");
+  });
+
+  it("saveModule rejects ids that attempt path traversal", async () => {
+    const dataRoot = await mkdtemp(join(tmpdir(), "world-server-"));
+    tempDirs.push(dataRoot);
+
+    const project = await createProject(dataRoot, {
+      title: "Safety",
+      summary: "",
+      default_language: "en-US"
+    });
+
+    const manifestPath = join(project.root_dir, "project.json");
+    const beforeManifest = await readFile(manifestPath, "utf-8");
+
+    await expect(
+      saveModule(project.root_dir, {
+        id: "../../../project",
+        type: "rule",
+        title: "Bad",
+        summary: "",
+        parent_id: null,
+        tags: [],
+        references: [],
+        constraints: [],
+        status: "draft",
+        content: "bad",
+        source: {
+          kind: "user",
+          created_at: "2026-04-05T00:00:00.000Z"
+        }
+      })
+    ).rejects.toThrow();
+
+    const afterManifest = await readFile(manifestPath, "utf-8");
+    expect(afterManifest).toBe(beforeManifest);
+  });
 });

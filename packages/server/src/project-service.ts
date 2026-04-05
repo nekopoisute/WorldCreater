@@ -3,7 +3,7 @@ import { join } from "node:path";
 import {
   projectManifestSchema,
   type ProjectManifest
-} from "../../domain/src/index";
+} from "@world/domain";
 
 export type CreateProjectInput = {
   title: string;
@@ -40,7 +40,7 @@ export async function createProject(
   const id = slugifyTitle(input.title);
   const rootDir = join(dataRoot, id);
 
-  await mkdir(rootDir, { recursive: true });
+  await mkdir(rootDir, { recursive: false });
   for (const directory of PROJECT_SUBDIRECTORIES) {
     await mkdir(join(rootDir, directory), { recursive: true });
   }

@@ -1,6 +1,6 @@
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import { moduleSchema, type WorldModule } from "../../domain/src/index";
+import { dirname, join, relative, resolve } from "node:path";
+import { moduleSchema, type WorldModule } from "@world/domain";
 
 const MODULE_FOLDER_BY_TYPE = {
   rule: "modules/rules",
@@ -12,13 +12,32 @@ const MODULE_FOLDER_BY_TYPE = {
 } as const;
 
 type ModuleType = keyof typeof MODULE_FOLDER_BY_TYPE;
+const MODULE_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
+
+function assertSafeModuleId(id: string): void {
+  if (!MODULE_ID_PATTERN.test(id)) {
+    throw new Error(`Invalid module id: ${id}`);
+  }
+}
 
 export function getModulePath(
   projectRoot: string,
   type: ModuleType,
   id: string
 ): string {
-  return join(projectRoot, MODULE_FOLDER_BY_TYPE[type], `${id}.json`);
+  assertSafeModuleId(id);
+
+  const moduleDirectory = resolve(projectRoot, MODULE_FOLDER_BY_TYPE[type]);
+  const modulePath = resolve(moduleDirectory, `${id}.json`);
+  const relativePath = relative(moduleDirectory, modulePath);
+  const isOutside =
+    relativePath.startsWith("..") || relativePath.includes("..\\") || relativePath.includes("../");
+
+  if (isOutside) {
+    throw new Error(`Invalid module path for id: ${id}`);
+  }
+
+  return modulePath;
 }
 
 export async function saveModule(
