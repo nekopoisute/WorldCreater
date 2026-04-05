@@ -12,6 +12,25 @@ export type ApiClient = {
     summary: string;
     default_language: string;
   }): Promise<ProjectSummary>;
+  listModules(projectId: string): Promise<WorldModuleRecord[]>;
+  saveModule(projectId: string, module: WorldModuleRecord): Promise<void>;
+};
+
+export type WorldModuleRecord = {
+  id: string;
+  type: string;
+  title: string;
+  summary: string;
+  parent_id: string | null;
+  tags: string[];
+  references: string[];
+  constraints: string[];
+  status: "draft" | "stable" | "conflicted";
+  content: string;
+  source: {
+    kind: string;
+    created_at: string;
+  };
 };
 
 export function createApiClient(baseUrl = "http://127.0.0.1:3001"): ApiClient {
@@ -30,6 +49,19 @@ export function createApiClient(baseUrl = "http://127.0.0.1:3001"): ApiClient {
       });
 
       return response.json();
+    },
+    async listModules(projectId) {
+      const response = await fetch(`${baseUrl}/api/projects/${projectId}/modules`);
+      return response.json();
+    },
+    async saveModule(projectId, module) {
+      await fetch(`${baseUrl}/api/projects/${projectId}/modules`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(module)
+      });
     }
   };
 }
