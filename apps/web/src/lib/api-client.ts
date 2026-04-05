@@ -73,11 +73,28 @@ export type AiSuggestionResult = {
   derivedDrafts: DerivedDraft[];
 };
 
+async function readJson<T>(response: Response): Promise<T> {
+  const payload = await response.json();
+
+  if (!response.ok) {
+    const message =
+      typeof payload === "object" &&
+      payload !== null &&
+      "message" in payload &&
+      typeof payload.message === "string"
+        ? payload.message
+        : `Request failed with status ${response.status}`;
+    throw new Error(message);
+  }
+
+  return payload as T;
+}
+
 export function createApiClient(baseUrl = "http://127.0.0.1:3001"): ApiClient {
   return {
     async listProjects() {
       const response = await fetch(`${baseUrl}/api/projects`);
-      return response.json();
+      return readJson<ProjectSummary[]>(response);
     },
     async createProject(input) {
       const response = await fetch(`${baseUrl}/api/projects`, {
@@ -88,26 +105,27 @@ export function createApiClient(baseUrl = "http://127.0.0.1:3001"): ApiClient {
         body: JSON.stringify(input)
       });
 
-      return response.json();
+      return readJson<ProjectSummary>(response);
     },
     async listModules(projectId) {
       const response = await fetch(`${baseUrl}/api/projects/${projectId}/modules`);
-      return response.json();
+      return readJson<WorldModuleRecord[]>(response);
     },
     async saveModule(projectId, module) {
-      await fetch(`${baseUrl}/api/projects/${projectId}/modules`, {
+      const response = await fetch(`${baseUrl}/api/projects/${projectId}/modules`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
         },
         body: JSON.stringify(module)
       });
+      await readJson<WorldModuleRecord>(response);
     },
     async reviewProject(projectId) {
       const response = await fetch(`${baseUrl}/api/projects/${projectId}/review`, {
         method: "POST"
       });
-      return response.json();
+      return readJson<ValidationIssue[]>(response);
     },
     async completeModule(projectId, moduleId) {
       const response = await fetch(
@@ -116,7 +134,7 @@ export function createApiClient(baseUrl = "http://127.0.0.1:3001"): ApiClient {
           method: "POST"
         }
       );
-      return response.json();
+      return readJson<AiSuggestionResult>(response);
     },
     async deriveModule(projectId, moduleId) {
       const response = await fetch(
@@ -125,7 +143,7 @@ export function createApiClient(baseUrl = "http://127.0.0.1:3001"): ApiClient {
           method: "POST"
         }
       );
-      return response.json();
+      return readJson<AiSuggestionResult>(response);
     }
   };
 }

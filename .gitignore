@@ -4,5 +4,6 @@ dist/
 .vite/
 playwright-report/
 test-results/
+apps/api/data/
 .env
 .env.local

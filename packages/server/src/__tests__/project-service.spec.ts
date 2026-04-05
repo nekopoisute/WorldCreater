@@ -126,6 +126,30 @@ describe("project-service persistence", () => {
     expect(projects.map((project) => project.id)).toEqual(["new-republic", "old-empire"]);
   });
 
+  it("listProjects returns an empty array when the data root does not exist", async () => {
+    const dataRoot = join(tmpdir(), `world-server-missing-${Date.now()}`);
+
+    await expect(listProjects(dataRoot)).resolves.toEqual([]);
+  });
+
+  it("createProject creates the data root when it does not exist", async () => {
+    const dataRoot = join(tmpdir(), `world-server-create-${Date.now()}`);
+
+    const project = await createProject(dataRoot, {
+      title: "Skyfall",
+      summary: "Storm-wrapped islands",
+      default_language: "zh-CN"
+    });
+
+    const manifestRaw = await readFile(
+      join(project.root_dir, "project.json"),
+      "utf-8"
+    );
+    const manifest = JSON.parse(manifestRaw) as { id: string };
+
+    expect(manifest.id).toBe("skyfall");
+  });
+
   it("createProject rejects duplicate slug collisions", async () => {
     const dataRoot = await mkdtemp(join(tmpdir(), "world-server-"));
     tempDirs.push(dataRoot);

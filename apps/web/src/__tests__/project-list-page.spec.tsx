@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { ProjectListPage } from "../pages/project-list-page";
 
@@ -21,9 +22,16 @@ describe("ProjectListPage", () => {
       })
     };
 
-    render(<ProjectListPage api={api as never} />);
+    render(
+      <MemoryRouter>
+        <ProjectListPage api={api as never} />
+      </MemoryRouter>
+    );
 
     expect(await screen.findByText("Skyfall")).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Open Skyfall" }).getAttribute("href")
+    ).toBe("/projects/skyfall");
 
     fireEvent.change(screen.getByLabelText("Project Title"), {
       target: { value: "Sunken Court" }
@@ -40,5 +48,11 @@ describe("ProjectListPage", () => {
         default_language: "zh-CN"
       })
     );
+
+    expect(
+      (
+        await screen.findByRole("link", { name: "Open Sunken Court" })
+      ).getAttribute("href")
+    ).toBe("/projects/sunken-court");
   });
 });

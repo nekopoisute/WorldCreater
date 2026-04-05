@@ -260,4 +260,26 @@ describe("api app", () => {
 
     await app.close();
   });
+
+  it("responds with cors headers for browser clients", async () => {
+    const dataRoot = await mkdtemp(join(tmpdir(), "world-api-"));
+    tempDirs.push(dataRoot);
+    const config: AppConfig = { data_root: dataRoot };
+    const app = buildApp(config);
+
+    const response = await app.inject({
+      method: "GET",
+      url: "/api/projects",
+      headers: {
+        origin: "http://127.0.0.1:5173"
+      }
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.headers["access-control-allow-origin"]).toBe(
+      "http://127.0.0.1:5173"
+    );
+
+    await app.close();
+  });
 });

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { ProjectCreateForm } from "../components/project-create-form";
 import type { ApiClient, ProjectSummary } from "../lib/api-client";
 
@@ -23,6 +24,7 @@ export function ProjectListPage({ api }: { api: ApiClient }) {
           <li key={project.id}>
             <h2>{project.title}</h2>
             <p>{project.summary}</p>
+            <Link to={`/projects/${project.id}`}>Open {project.title}</Link>
           </li>
         ))}
       </ul>

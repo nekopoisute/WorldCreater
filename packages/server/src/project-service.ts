@@ -50,6 +50,7 @@ export async function createProject(
   });
 
   const rootDir = join(dataRoot, id);
+  await mkdir(dataRoot, { recursive: true });
   await mkdir(rootDir, { recursive: false });
   for (const directory of PROJECT_SUBDIRECTORIES) {
     await mkdir(join(rootDir, directory), { recursive: true });
@@ -64,7 +65,18 @@ export async function createProject(
 }
 
 export async function listProjects(dataRoot: string): Promise<ProjectManifest[]> {
-  const entries = await readdir(dataRoot, { withFileTypes: true });
+  let entries;
+
+  try {
+    entries = await readdir(dataRoot, { withFileTypes: true });
+  } catch (error) {
+    if (isMissingDirectoryError(error)) {
+      return [];
+    }
+
+    throw error;
+  }
+
   const projects: ProjectManifest[] = [];
 
   for (const entry of entries) {
@@ -87,4 +99,13 @@ export async function listProjects(dataRoot: string): Promise<ProjectManifest[]>
   );
 
   return projects;
+}
+
+function isMissingDirectoryError(error: unknown): error is NodeJS.ErrnoException {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "ENOENT"
+  );
 }
