@@ -1,2 +1,4 @@
 export * from "./project-service";
 export * from "./module-repository";
+export * from "./index-service";
+export * from "./validation-service";
