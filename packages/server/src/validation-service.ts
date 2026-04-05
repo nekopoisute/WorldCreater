@@ -3,7 +3,7 @@ import { buildProjectIndex } from "./index-service";
 
 export type ValidationIssue = {
   severity: "error";
-  code: "missing_reference" | "invalid_parent";
+  code: "missing_reference" | "invalid_parent" | "duplicate_id";
   module_id: string;
   field?: string;
   message: string;
@@ -13,6 +13,16 @@ export function validateModules(modules: WorldModule[]): ValidationIssue[] {
   const index = buildProjectIndex(modules);
   const issues: ValidationIssue[] = [];
   const sortedModules = [...modules].sort((left, right) => left.id.localeCompare(right.id));
+
+  for (const duplicateId of index.duplicate_ids) {
+    issues.push({
+      severity: "error",
+      code: "duplicate_id",
+      module_id: duplicateId,
+      field: "id",
+      message: `Duplicate module id "${duplicateId}" detected.`
+    });
+  }
 
   for (const module of sortedModules) {
     if (module.parent_id !== null && !index.by_id[module.parent_id]) {

@@ -68,4 +68,21 @@ describe("validation-service", () => {
       })
     );
   });
+
+  it("validateModules reports duplicate module ids", () => {
+    const modules: WorldModule[] = [
+      makeModule({ id: "shared-id", type: "rule" }),
+      makeModule({ id: "shared-id", type: "geography" })
+    ];
+
+    const issues = validateModules(modules);
+
+    expect(issues).toContainEqual(
+      expect.objectContaining({
+        severity: "error",
+        code: "duplicate_id",
+        module_id: "shared-id"
+      })
+    );
+  });
 });
