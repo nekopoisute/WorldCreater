@@ -156,4 +156,108 @@ describe("api app", () => {
 
     await app.close();
   });
+
+  it("POST /api/projects/:projectId/ai/complete/:moduleId returns normalized ai output", async () => {
+    const dataRoot = await mkdtemp(join(tmpdir(), "world-api-"));
+    tempDirs.push(dataRoot);
+    const config: AppConfig = { data_root: dataRoot };
+    const app = buildApp(config);
+
+    await app.inject({
+      method: "POST",
+      url: "/api/projects",
+      payload: {
+        title: "Skyfall",
+        summary: "Storm-wrapped islands",
+        default_language: "zh-CN"
+      }
+    });
+
+    await app.inject({
+      method: "POST",
+      url: "/api/projects/skyfall/modules",
+      payload: {
+        id: "rule-storm-oath",
+        type: "rule",
+        title: "Storm Oath",
+        summary: "",
+        parent_id: null,
+        tags: [],
+        references: [],
+        constraints: [],
+        status: "draft",
+        content: "A ceremonial silence rule.",
+        source: {
+          kind: "user",
+          created_at: "2026-04-05T00:00:00.000Z"
+        }
+      }
+    });
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/projects/skyfall/ai/complete/rule-storm-oath"
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual(
+      expect.objectContaining({
+        fieldSuggestions: [expect.objectContaining({ field: "summary" })]
+      })
+    );
+
+    await app.close();
+  });
+
+  it("POST /api/projects/:projectId/ai/derive/:moduleId returns derived drafts", async () => {
+    const dataRoot = await mkdtemp(join(tmpdir(), "world-api-"));
+    tempDirs.push(dataRoot);
+    const config: AppConfig = { data_root: dataRoot };
+    const app = buildApp(config);
+
+    await app.inject({
+      method: "POST",
+      url: "/api/projects",
+      payload: {
+        title: "Skyfall",
+        summary: "Storm-wrapped islands",
+        default_language: "zh-CN"
+      }
+    });
+
+    await app.inject({
+      method: "POST",
+      url: "/api/projects/skyfall/modules",
+      payload: {
+        id: "rule-storm-oath",
+        type: "rule",
+        title: "Storm Oath",
+        summary: "",
+        parent_id: null,
+        tags: [],
+        references: [],
+        constraints: [],
+        status: "draft",
+        content: "A ceremonial silence rule.",
+        source: {
+          kind: "user",
+          created_at: "2026-04-05T00:00:00.000Z"
+        }
+      }
+    });
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/projects/skyfall/ai/derive/rule-storm-oath"
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual(
+      expect.objectContaining({
+        derivedDrafts: [expect.objectContaining({ type: "derived-faction" })]
+      })
+    );
+
+    await app.close();
+  });
 });

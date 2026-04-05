@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
+import { IntelligentPanel } from "../components/intelligent-panel";
 import { ModuleEditor } from "../components/module-editor";
-import { IssueList } from "../components/issue-list";
 import { ModuleTree } from "../components/module-tree";
 import type {
+  AiSuggestionResult,
   ApiClient,
   ValidationIssue,
   WorldModuleRecord
@@ -12,7 +13,14 @@ export function WorkspacePage({
   api,
   projectId
 }: {
-  api: Pick<ApiClient, "listModules" | "saveModule" | "reviewProject">;
+  api: Pick<
+    ApiClient,
+    | "listModules"
+    | "saveModule"
+    | "reviewProject"
+    | "completeModule"
+    | "deriveModule"
+  >;
   projectId: string;
 }) {
   const [modules, setModules] = useState<WorldModuleRecord[]>([]);
@@ -30,6 +38,31 @@ export function WorkspacePage({
     () => modules.find((module) => module.id === selectedId) ?? null,
     [modules, selectedId]
   );
+
+  function applyFieldSuggestion(field: string, value: string): void {
+    if (!selectedId) {
+      return;
+    }
+
+    if (field !== "title" && field !== "summary" && field !== "content") {
+      return;
+    }
+
+    setModules((current) =>
+      current.map((module) =>
+        module.id === selectedId ? { ...module, [field]: value } : module
+      )
+    );
+  }
+
+  function emptyAiResult(): AiSuggestionResult {
+    return {
+      fieldSuggestions: [],
+      contentSuggestions: [],
+      referenceSuggestions: [],
+      derivedDrafts: []
+    };
+  }
 
   return (
     <main style={{ display: "grid", gridTemplateColumns: "240px 1fr 320px", gap: 16 }}>
@@ -49,22 +82,29 @@ export function WorkspacePage({
           );
         }}
       />
-      <aside>
-        <button
-          type="button"
-          onClick={() => {
-            api.reviewProject(projectId).then(setIssues);
-          }}
-        >
-          Run Review
-        </button>
-        <IssueList
-          issues={issues}
-          onSelect={(issue) => {
-            setSelectedId(issue.module_id);
-          }}
-        />
-      </aside>
+      <IntelligentPanel
+        selectedModule={selectedModule}
+        issues={issues}
+        onSelectIssue={(issue) => {
+          setSelectedId(issue.module_id);
+        }}
+        onReview={async () => {
+          const nextIssues = await api.reviewProject(projectId);
+          setIssues(nextIssues);
+          return nextIssues;
+        }}
+        onComplete={() =>
+          selectedId
+            ? api.completeModule(projectId, selectedId)
+            : Promise.resolve(emptyAiResult())
+        }
+        onDerive={() =>
+          selectedId
+            ? api.deriveModule(projectId, selectedId)
+            : Promise.resolve(emptyAiResult())
+        }
+        onApplyField={applyFieldSuggestion}
+      />
     </main>
   );
 }

@@ -15,6 +15,8 @@ export type ApiClient = {
   listModules(projectId: string): Promise<WorldModuleRecord[]>;
   saveModule(projectId: string, module: WorldModuleRecord): Promise<void>;
   reviewProject(projectId: string): Promise<ValidationIssue[]>;
+  completeModule(projectId: string, moduleId: string): Promise<AiSuggestionResult>;
+  deriveModule(projectId: string, moduleId: string): Promise<AiSuggestionResult>;
 };
 
 export type WorldModuleRecord = {
@@ -40,6 +42,35 @@ export type ValidationIssue = {
   module_id: string;
   field?: string;
   message: string;
+};
+
+export type FieldSuggestion = {
+  field: string;
+  value: string;
+  reason: string;
+};
+
+export type ContentSuggestion = {
+  content: string;
+  reason: string;
+};
+
+export type ReferenceSuggestion = {
+  target_id: string;
+  reason: string;
+};
+
+export type DerivedDraft = {
+  type: string;
+  title: string;
+  summary: string;
+};
+
+export type AiSuggestionResult = {
+  fieldSuggestions: FieldSuggestion[];
+  contentSuggestions: ContentSuggestion[];
+  referenceSuggestions: ReferenceSuggestion[];
+  derivedDrafts: DerivedDraft[];
 };
 
 export function createApiClient(baseUrl = "http://127.0.0.1:3001"): ApiClient {
@@ -76,6 +107,24 @@ export function createApiClient(baseUrl = "http://127.0.0.1:3001"): ApiClient {
       const response = await fetch(`${baseUrl}/api/projects/${projectId}/review`, {
         method: "POST"
       });
+      return response.json();
+    },
+    async completeModule(projectId, moduleId) {
+      const response = await fetch(
+        `${baseUrl}/api/projects/${projectId}/ai/complete/${moduleId}`,
+        {
+          method: "POST"
+        }
+      );
+      return response.json();
+    },
+    async deriveModule(projectId, moduleId) {
+      const response = await fetch(
+        `${baseUrl}/api/projects/${projectId}/ai/derive/${moduleId}`,
+        {
+          method: "POST"
+        }
+      );
       return response.json();
     }
   };

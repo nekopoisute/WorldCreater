@@ -9,6 +9,9 @@
       "@world/domain": [
         "../../packages/domain/src/index.ts"
       ],
+      "@world/llm": [
+        "../../packages/llm/src/index.ts"
+      ],
       "@world/server": [
         "../../packages/server/src/index.ts"
       ]
