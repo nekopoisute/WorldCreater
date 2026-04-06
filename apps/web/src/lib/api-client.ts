@@ -22,6 +22,7 @@ export type ApiClient = {
   }): Promise<ProjectSummary>;
   getProjectHome(projectId: string): Promise<ProjectHomePayload>;
   listModules(projectId: string): Promise<WorldModuleRecord[]>;
+  getModule(projectId: string, moduleId: string): Promise<WorldModuleRecord>;
   saveModule(projectId: string, module: WorldModuleRecord): Promise<void>;
   reviewProject(projectId: string): Promise<ValidationIssue[]>;
   completeModule(projectId: string, moduleId: string): Promise<AiSuggestionResult>;
@@ -39,6 +40,7 @@ export type WorldModuleRecord = {
   constraints: string[];
   status: "draft" | "stable" | "conflicted";
   content: string;
+  updated_at?: string;
   source: {
     kind: string;
     created_at: string;
@@ -123,6 +125,16 @@ export function createApiClient(baseUrl = "http://127.0.0.1:3001"): ApiClient {
     async listModules(projectId) {
       const response = await fetch(`${baseUrl}/api/projects/${projectId}/modules`);
       return readJson<WorldModuleRecord[]>(response);
+    },
+    async getModule(projectId, moduleId) {
+      const modules = await this.listModules(projectId);
+      const module = modules.find((entry) => entry.id === moduleId);
+
+      if (!module) {
+        throw new Error(`Module not found: ${moduleId}`);
+      }
+
+      return module;
     },
     async saveModule(projectId, module) {
       const response = await fetch(`${baseUrl}/api/projects/${projectId}/modules`, {
