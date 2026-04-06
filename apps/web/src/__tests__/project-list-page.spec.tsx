@@ -23,7 +23,7 @@ describe("ProjectListPage", () => {
     };
 
     render(
-      <MemoryRouter>
+      <MemoryRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
         <ProjectListPage api={api as never} />
       </MemoryRouter>
     );

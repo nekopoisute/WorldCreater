@@ -5,6 +5,14 @@ export type ProjectSummary = {
   updated_at: string;
 };
 
+export type ProjectHomePayload = {
+  project: ProjectSummary & { default_language?: string };
+  recent_modules: WorldModuleRecord[];
+  pinned_modules: WorldModuleRecord[];
+  collections: Array<{ id: string; label: string; count: number }>;
+  issues: ValidationIssue[];
+};
+
 export type ApiClient = {
   listProjects(): Promise<ProjectSummary[]>;
   createProject(input: {
@@ -12,6 +20,7 @@ export type ApiClient = {
     summary: string;
     default_language: string;
   }): Promise<ProjectSummary>;
+  getProjectHome(projectId: string): Promise<ProjectHomePayload>;
   listModules(projectId: string): Promise<WorldModuleRecord[]>;
   saveModule(projectId: string, module: WorldModuleRecord): Promise<void>;
   reviewProject(projectId: string): Promise<ValidationIssue[]>;
@@ -106,6 +115,10 @@ export function createApiClient(baseUrl = "http://127.0.0.1:3001"): ApiClient {
       });
 
       return readJson<ProjectSummary>(response);
+    },
+    async getProjectHome(projectId) {
+      const response = await fetch(`${baseUrl}/api/projects/${projectId}/home`);
+      return readJson<ProjectHomePayload>(response);
     },
     async listModules(projectId) {
       const response = await fetch(`${baseUrl}/api/projects/${projectId}/modules`);
