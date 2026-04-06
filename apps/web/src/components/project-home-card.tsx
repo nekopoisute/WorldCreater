@@ -13,14 +13,18 @@ export function ProjectHomeCard({
   return (
     <section className="home-card">
       <h2>{title}</h2>
-      <ul className="home-card__list">
-        {modules.map((module) => (
-          <li key={module.id}>
-            <Link to={`/projects/${projectId}/pages/${module.id}`}>{module.title}</Link>
-            <p>{module.summary}</p>
-          </li>
-        ))}
-      </ul>
+      {modules.length > 0 ? (
+        <ul className="home-card__list">
+          {modules.map((module) => (
+            <li key={module.id}>
+              <Link to={`/projects/${projectId}/pages/${module.id}`}>{module.title}</Link>
+              <p>{module.summary}</p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="home-card__empty">No pages here yet.</p>
+      )}
     </section>
   );
 }
