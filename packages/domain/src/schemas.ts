@@ -18,6 +18,19 @@ export const moduleSourceSchema = z.object({
   created_at: z.string().datetime()
 });
 
+export const projectWorkspaceSchema = z.object({
+  pinned_module_ids: z.array(z.string()).default([])
+});
+
+export const appSettingsSchema = z.object({
+  provider: z.enum(["fake", "openai-compatible"]),
+  baseUrl: z.string().url(),
+  model: z.string().min(1),
+  apiKey: z.string().min(1),
+  preset: z.enum(["custom", "crazyrouter"]).default("custom"),
+  updated_at: z.string().datetime()
+});
+
 export const projectManifestSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
@@ -25,7 +38,10 @@ export const projectManifestSchema = z.object({
   default_language: z.string().min(1),
   schema_version: z.number().int().positive(),
   created_at: z.string().datetime(),
-  updated_at: z.string().datetime()
+  updated_at: z.string().datetime(),
+  workspace: projectWorkspaceSchema.default({
+    pinned_module_ids: []
+  })
 });
 
 export const moduleSchema = z.object({
@@ -46,8 +62,11 @@ export const moduleSchema = z.object({
     .optional(),
   status: moduleStatusSchema,
   content: z.string(),
+  updated_at: z.string().datetime(),
   source: moduleSourceSchema
 });
 
+export type ProjectWorkspace = z.infer<typeof projectWorkspaceSchema>;
+export type AppSettings = z.infer<typeof appSettingsSchema>;
 export type ProjectManifest = z.infer<typeof projectManifestSchema>;
 export type WorldModule = z.infer<typeof moduleSchema>;

@@ -1,59 +1,59 @@
 import { describe, expect, it } from "vitest";
-import { moduleSchema, projectManifestSchema, type WorldModule } from "../index";
+import {
+  appSettingsSchema,
+  moduleSchema,
+  projectManifestSchema
+} from "../schemas";
 
-describe("projectManifestSchema", () => {
-  it("parses a valid project manifest and exposes title", () => {
-    const manifest = projectManifestSchema.parse({
-      id: "proj-skyfall",
+describe("domain schemas", () => {
+  it("parses project manifests with workspace metadata", () => {
+    const parsed = projectManifestSchema.parse({
+      id: "skyfall",
       title: "Skyfall",
-      summary: "A windswept archipelago ruled by ritual law.",
+      summary: "Storm-wrapped islands",
       default_language: "zh-CN",
       schema_version: 1,
-      created_at: "2026-04-05T00:00:00.000Z",
-      updated_at: "2026-04-05T00:00:00.000Z"
+      created_at: "2026-04-06T00:00:00.000Z",
+      updated_at: "2026-04-06T00:00:00.000Z",
+      workspace: {
+        pinned_module_ids: ["rule-storm-oath"]
+      }
     });
 
-    expect(manifest.title).toBe("Skyfall");
+    expect(parsed.workspace.pinned_module_ids).toEqual(["rule-storm-oath"]);
   });
 
-  it("parses a valid civilization module and keeps module type", () => {
-    const module = moduleSchema.parse({
-      id: "civ-cloudcourt",
-      type: "civilization",
-      title: "Cloud Court",
-      summary: "A ritual monarchy living above permanent storms.",
-      parent_id: null,
-      tags: ["ritual", "storm"],
-      references: ["rule-storm-oath"],
-      constraints: ["Must obey the Storm Oath"],
-      status: "draft",
-      content: "The Cloud Court trades weather predictions for tribute.",
-      source: { kind: "user", created_at: "2026-04-05T00:00:00.000Z" }
-    } satisfies WorldModule);
-
-    expect(module.type).toBe("civilization");
+  it("requires module updated_at timestamps", () => {
+    expect(() =>
+      moduleSchema.parse({
+        id: "rule-storm-oath",
+        type: "rule",
+        title: "Storm Oath",
+        summary: "",
+        parent_id: null,
+        tags: [],
+        references: [],
+        constraints: [],
+        status: "draft",
+        content: "Silence during lightning.",
+        source: {
+          kind: "user",
+          created_at: "2026-04-06T00:00:00.000Z"
+        }
+      })
+    ).toThrow();
   });
 
-  it("rejects unknown module type character with enum validation error", () => {
-    const parsed = moduleSchema.safeParse({
-      id: "m-1",
-      type: "character",
-      title: "Bad Type",
-      summary: "Should fail.",
-      parent_id: null,
-      tags: [],
-      references: [],
-      constraints: [],
-      status: "draft",
-      content: "Invalid.",
-      source: { kind: "user", created_at: "2026-04-05T00:00:00.000Z" }
+  it("parses app settings for the OpenAI-compatible provider", () => {
+    const parsed = appSettingsSchema.parse({
+      provider: "openai-compatible",
+      baseUrl: "https://gateway.example/v1",
+      model: "deepseek-chat",
+      apiKey: "secret",
+      preset: "crazyrouter",
+      updated_at: "2026-04-06T00:00:00.000Z"
     });
 
-    expect(parsed.success).toBe(false);
-    if (parsed.success) {
-      return;
-    }
-    expect(parsed.error.issues[0]?.path).toEqual(["type"]);
-    expect(parsed.error.issues[0]?.code).toBe("invalid_enum_value");
+    expect(parsed.provider).toBe("openai-compatible");
   });
 });

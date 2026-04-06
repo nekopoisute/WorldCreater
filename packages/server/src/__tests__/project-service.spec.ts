@@ -6,7 +6,8 @@ import {
   createProject,
   getModulePath,
   listProjects,
-  saveModule
+  saveModule,
+  updateProject
 } from "../index";
 
 describe("project-service persistence", () => {
@@ -222,5 +223,27 @@ describe("project-service persistence", () => {
     ).rejects.toThrow();
 
     await expect(stat(join(dataRoot, "project"))).rejects.toThrow();
+  });
+
+  it("updateProject persists workspace pinning", async () => {
+    const dataRoot = await mkdtemp(join(tmpdir(), "world-project-"));
+    tempDirs.push(dataRoot);
+
+    await createProject(dataRoot, {
+      title: "Skyfall",
+      summary: "Storm-wrapped islands",
+      default_language: "zh-CN"
+    });
+
+    const updated = await updateProject(dataRoot, "skyfall", {
+      workspace: {
+        pinned_module_ids: ["rule-storm-oath", "geo-glass-harbor"]
+      }
+    });
+
+    expect(updated.workspace.pinned_module_ids).toEqual([
+      "rule-storm-oath",
+      "geo-glass-harbor"
+    ]);
   });
 });

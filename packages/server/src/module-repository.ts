@@ -1,6 +1,10 @@
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
-import { moduleSchema, type WorldModule } from "@world/domain";
+import {
+  moduleSchema,
+  projectManifestSchema,
+  type WorldModule
+} from "@world/domain";
 
 const MODULE_FOLDER_BY_TYPE = {
   rule: "modules/rules",
@@ -44,13 +48,28 @@ export async function saveModule(
   projectRoot: string,
   input: WorldModule
 ): Promise<WorldModule> {
-  const module = moduleSchema.parse(input);
+  const module = moduleSchema.parse({
+    ...input,
+    updated_at: new Date().toISOString()
+  });
   const modulePath = getModulePath(projectRoot, module.type, module.id);
 
   await mkdir(dirname(modulePath), { recursive: true });
   await writeFile(modulePath, JSON.stringify(module, null, 2));
+  await touchProjectManifest(projectRoot, module.updated_at);
 
   return module;
+}
+
+async function touchProjectManifest(projectRoot: string, updatedAt: string): Promise<void> {
+  const manifestPath = join(projectRoot, "project.json");
+  const raw = await readFile(manifestPath, "utf-8");
+  const manifest = projectManifestSchema.parse(JSON.parse(raw));
+
+  await writeFile(
+    manifestPath,
+    JSON.stringify({ ...manifest, updated_at: updatedAt }, null, 2)
+  );
 }
 
 export async function listModules(projectRoot: string): Promise<WorldModule[]> {

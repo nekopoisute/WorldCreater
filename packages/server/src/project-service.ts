@@ -64,6 +64,49 @@ export async function createProject(
   };
 }
 
+export async function getProject(
+  dataRoot: string,
+  projectId: string
+): Promise<(ProjectManifest & { root_dir: string }) | null> {
+  try {
+    const rootDir = join(dataRoot, projectId);
+    const raw = await readFile(join(rootDir, "project.json"), "utf-8");
+    const parsed = projectManifestSchema.parse(JSON.parse(raw));
+    return { ...parsed, root_dir: rootDir };
+  } catch (error) {
+    if (isMissingDirectoryError(error)) {
+      return null;
+    }
+
+    throw error;
+  }
+}
+
+export async function updateProject(
+  dataRoot: string,
+  projectId: string,
+  patch:
+    | Pick<ProjectManifest, "workspace">
+    | Partial<Pick<ProjectManifest, "title" | "summary">>
+): Promise<ProjectManifest> {
+  const existing = await getProject(dataRoot, projectId);
+
+  if (!existing) {
+    throw new Error(`Unknown project: ${projectId}`);
+  }
+
+  const next = projectManifestSchema.parse({
+    ...existing,
+    ...patch,
+    workspace:
+      "workspace" in patch ? patch.workspace : existing.workspace,
+    updated_at: new Date().toISOString()
+  });
+
+  await writeFile(join(existing.root_dir, "project.json"), JSON.stringify(next, null, 2));
+  return next;
+}
+
 export async function listProjects(dataRoot: string): Promise<ProjectManifest[]> {
   let entries;
 
