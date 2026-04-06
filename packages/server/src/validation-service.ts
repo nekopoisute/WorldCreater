@@ -2,11 +2,12 @@ import type { WorldModule } from "@world/domain";
 import { buildProjectIndex, sortModulesDeterministically } from "./index-service";
 
 export type ValidationIssue = {
-  severity: "error";
-  code: "missing_reference" | "invalid_parent" | "duplicate_id";
+  severity: "error" | "warning" | "suggestion";
+  code: string;
   module_id: string;
   field?: string;
   message: string;
+  source?: "deterministic" | "ai";
 };
 
 export function validateModules(modules: WorldModule[]): ValidationIssue[] {
@@ -20,7 +21,8 @@ export function validateModules(modules: WorldModule[]): ValidationIssue[] {
       code: "duplicate_id",
       module_id: duplicateId,
       field: "id",
-      message: `Duplicate module id "${duplicateId}" detected.`
+      message: `Duplicate module id "${duplicateId}" detected.`,
+      source: "deterministic"
     });
   }
 
@@ -31,7 +33,8 @@ export function validateModules(modules: WorldModule[]): ValidationIssue[] {
         code: "invalid_parent",
         module_id: module.id,
         field: "parent_id",
-        message: `Module "${module.id}" has invalid parent "${module.parent_id}".`
+        message: `Module "${module.id}" has invalid parent "${module.parent_id}".`,
+        source: "deterministic"
       });
     }
 
@@ -45,7 +48,8 @@ export function validateModules(modules: WorldModule[]): ValidationIssue[] {
         code: "missing_reference",
         module_id: module.id,
         field: "references",
-        message: `Module "${module.id}" references missing module "${referenceId}".`
+        message: `Module "${module.id}" references missing module "${referenceId}".`,
+        source: "deterministic"
       });
     }
   }
