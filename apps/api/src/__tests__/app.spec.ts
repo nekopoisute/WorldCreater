@@ -194,6 +194,18 @@ describe("api app", () => {
       }
     });
 
+    await app.inject({
+      method: "PUT",
+      url: "/api/settings",
+      payload: {
+        provider: "fake",
+        baseUrl: "https://fake.local/v1",
+        model: "fake-model",
+        apiKey: "fake-key",
+        preset: "custom"
+      }
+    });
+
     const response = await app.inject({
       method: "POST",
       url: "/api/projects/skyfall/ai/complete/rule-storm-oath"
@@ -246,6 +258,18 @@ describe("api app", () => {
       }
     });
 
+    await app.inject({
+      method: "PUT",
+      url: "/api/settings",
+      payload: {
+        provider: "fake",
+        baseUrl: "https://fake.local/v1",
+        model: "fake-model",
+        apiKey: "fake-key",
+        preset: "custom"
+      }
+    });
+
     const response = await app.inject({
       method: "POST",
       url: "/api/projects/skyfall/ai/derive/rule-storm-oath"
@@ -278,6 +302,108 @@ describe("api app", () => {
     expect(response.statusCode).toBe(200);
     expect(response.headers["access-control-allow-origin"]).toBe(
       "http://127.0.0.1:5173"
+    );
+
+    await app.close();
+  });
+
+  it("responds with cors headers for localhost vite clients", async () => {
+    const dataRoot = await mkdtemp(join(tmpdir(), "world-api-"));
+    tempDirs.push(dataRoot);
+    const config: AppConfig = { data_root: dataRoot };
+    const app = buildApp(config);
+
+    const response = await app.inject({
+      method: "GET",
+      url: "/api/projects",
+      headers: {
+        origin: "http://localhost:5173"
+      }
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.headers["access-control-allow-origin"]).toBe(
+      "http://localhost:5173"
+    );
+
+    await app.close();
+  });
+
+  it("GET /api/projects/:projectId/home returns project-home sections", async () => {
+    const dataRoot = await mkdtemp(join(tmpdir(), "world-api-"));
+    tempDirs.push(dataRoot);
+    const app = buildApp({ data_root: dataRoot });
+
+    await app.inject({
+      method: "POST",
+      url: "/api/projects",
+      payload: {
+        title: "Skyfall",
+        summary: "Storm-wrapped islands",
+        default_language: "zh-CN"
+      }
+    });
+
+    await app.inject({
+      method: "POST",
+      url: "/api/projects/skyfall/modules",
+      payload: {
+        id: "rule-storm-oath",
+        type: "rule",
+        title: "Storm Oath",
+        summary: "Silence during lightning.",
+        parent_id: null,
+        tags: [],
+        references: [],
+        constraints: [],
+        status: "draft",
+        content: "Breaking the oath strands the fleet.",
+        source: {
+          kind: "user",
+          created_at: "2026-04-06T00:00:00.000Z"
+        }
+      }
+    });
+
+    const response = await app.inject({
+      method: "GET",
+      url: "/api/projects/skyfall/home"
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual(
+      expect.objectContaining({
+        project: expect.objectContaining({ id: "skyfall" }),
+        recent_modules: [expect.objectContaining({ id: "rule-storm-oath" })]
+      })
+    );
+
+    await app.close();
+  });
+
+  it("PUT /api/settings persists OpenAI-compatible settings", async () => {
+    const dataRoot = await mkdtemp(join(tmpdir(), "world-api-"));
+    tempDirs.push(dataRoot);
+    const app = buildApp({ data_root: dataRoot });
+
+    const response = await app.inject({
+      method: "PUT",
+      url: "/api/settings",
+      payload: {
+        provider: "openai-compatible",
+        baseUrl: "https://gateway.example/v1",
+        model: "deepseek-chat",
+        apiKey: "secret",
+        preset: "crazyrouter"
+      }
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual(
+      expect.objectContaining({
+        provider: "openai-compatible",
+        preset: "crazyrouter"
+      })
     );
 
     await app.close();

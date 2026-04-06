@@ -8,6 +8,8 @@ type ProjectParams = {
   projectId: string;
 };
 
+type SaveModuleInput = Omit<WorldModule, "updated_at">;
+
 function getProjectRoot(config: AppConfig, projectId: string): string {
   return join(config.data_root, projectId);
 }
@@ -18,7 +20,7 @@ export function registerModuleRoutes(app: FastifyInstance, config: AppConfig): v
     return listModules(projectRoot);
   });
 
-  app.post<{ Params: ProjectParams; Body: WorldModule }>(
+  app.post<{ Params: ProjectParams; Body: SaveModuleInput }>(
     "/api/projects/:projectId/modules",
     async (request, reply) => {
       const projectRoot = getProjectRoot(config, request.params.projectId);
