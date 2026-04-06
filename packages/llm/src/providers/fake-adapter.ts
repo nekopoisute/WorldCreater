@@ -27,5 +27,10 @@ export const fakeAdapter: ProviderAdapter = {
         }
       ]
     };
+  },
+  async reviewProject() {
+    return {
+      issues: []
+    };
   }
 };

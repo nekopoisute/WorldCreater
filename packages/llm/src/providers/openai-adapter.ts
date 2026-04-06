@@ -6,5 +6,8 @@ export const openaiAdapter: ProviderAdapter = {
   },
   async deriveModules() {
     throw new Error("OpenAI adapter not configured yet.");
+  },
+  async reviewProject() {
+    throw new Error("OpenAI adapter not configured yet.");
   }
 };

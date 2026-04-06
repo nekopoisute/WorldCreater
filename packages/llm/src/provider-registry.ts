@@ -1,7 +1,9 @@
 import type {
   AiSuggestionResult,
   ProviderAdapter,
-  ProviderInput
+  ProjectReviewInput,
+  ProviderInput,
+  ReviewResult
 } from "./contracts";
 
 export type ProviderRegistry = {
@@ -13,6 +15,10 @@ export type ProviderRegistry = {
     provider: string,
     input: ProviderInput
   ): Promise<AiSuggestionResult>;
+  reviewProject(
+    provider: string,
+    input: ProjectReviewInput
+  ): Promise<ReviewResult>;
 };
 
 export function createProviderRegistry(
@@ -34,6 +40,9 @@ export function createProviderRegistry(
     },
     deriveModules(provider, input) {
       return getProvider(provider).deriveModules(input);
+    },
+    reviewProject(provider, input) {
+      return getProvider(provider).reviewProject(input);
     }
   };
 }

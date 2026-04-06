@@ -6,5 +6,8 @@ export const ollamaAdapter: ProviderAdapter = {
   },
   async deriveModules() {
     throw new Error("Ollama adapter not configured yet.");
+  },
+  async reviewProject() {
+    throw new Error("Ollama adapter not configured yet.");
   }
 };

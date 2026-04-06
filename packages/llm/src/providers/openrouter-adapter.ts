@@ -6,5 +6,8 @@ export const openrouterAdapter: ProviderAdapter = {
   },
   async deriveModules() {
     throw new Error("OpenRouter adapter not configured yet.");
+  },
+  async reviewProject() {
+    throw new Error("OpenRouter adapter not configured yet.");
   }
 };
