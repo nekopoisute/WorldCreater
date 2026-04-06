@@ -16,6 +16,7 @@ const MODULE_FOLDER_BY_TYPE = {
 } as const;
 
 type ModuleType = keyof typeof MODULE_FOLDER_BY_TYPE;
+type SaveModuleInput = Omit<WorldModule, "updated_at">;
 const MODULE_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 
 function assertSafeModuleId(id: string): void {
@@ -46,7 +47,7 @@ export function getModulePath(
 
 export async function saveModule(
   projectRoot: string,
-  input: WorldModule
+  input: SaveModuleInput
 ): Promise<WorldModule> {
   const module = moduleSchema.parse({
     ...input,

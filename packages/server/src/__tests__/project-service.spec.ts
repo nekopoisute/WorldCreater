@@ -85,8 +85,12 @@ describe("project-service persistence", () => {
     expect(modulePath).toBe(join(project.root_dir, "modules", "rules", "rule-blood-oath.json"));
 
     const moduleRaw = await readFile(modulePath, "utf-8");
-    const moduleFile = JSON.parse(moduleRaw) as { type: string };
+    const moduleFile = JSON.parse(moduleRaw) as {
+      type: string;
+      updated_at: string;
+    };
     expect(moduleFile.type).toBe("rule");
+    expect(saved.updated_at).toEqual(moduleFile.updated_at);
   });
 
   it("listProjects reads manifests under data root", async () => {

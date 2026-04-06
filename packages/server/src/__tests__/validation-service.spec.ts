@@ -2,23 +2,31 @@ import type { WorldModule } from "@world/domain";
 import { describe, expect, it } from "vitest";
 import { buildProjectIndex, validateModules } from "../index";
 
-const makeModule = (overrides: Partial<WorldModule>): WorldModule => ({
-  id: "rule-root",
-  type: "rule",
-  title: "Root",
-  summary: "",
-  parent_id: null,
-  tags: [],
-  references: [],
-  constraints: [],
-  status: "draft",
-  content: "content",
-  source: {
-    kind: "user",
-    created_at: "2026-04-05T00:00:00.000Z"
-  },
-  ...overrides
-});
+const makeModule = (overrides: Partial<WorldModule>): WorldModule => {
+  const base: WorldModule = {
+    id: "rule-root",
+    type: "rule",
+    title: "Root",
+    summary: "",
+    parent_id: null,
+    tags: [],
+    references: [],
+    constraints: [],
+    status: "draft",
+    content: "content",
+    updated_at: "2026-04-05T00:00:00.000Z",
+    source: {
+      kind: "user",
+      created_at: "2026-04-05T00:00:00.000Z"
+    }
+  };
+
+  return {
+    ...base,
+    ...overrides,
+    updated_at: overrides.updated_at ?? base.updated_at
+  };
+};
 
 describe("validation-service", () => {
   it("buildProjectIndex groups modules by parent-child relationships", () => {
