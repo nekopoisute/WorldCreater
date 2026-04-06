@@ -5,6 +5,18 @@ export type ProjectSummary = {
   updated_at: string;
 };
 
+export type AppSettingsInput = {
+  provider: "fake" | "openai-compatible";
+  baseUrl: string;
+  model: string;
+  apiKey: string;
+  preset: "custom" | "crazyrouter";
+};
+
+export type AppSettingsRecord = AppSettingsInput & {
+  updated_at: string;
+};
+
 export type ProjectHomePayload = {
   project: ProjectSummary & { default_language?: string };
   recent_modules: WorldModuleRecord[];
@@ -24,6 +36,8 @@ export type ApiClient = {
   listModules(projectId: string): Promise<WorldModuleRecord[]>;
   getModule(projectId: string, moduleId: string): Promise<WorldModuleRecord>;
   saveModule(projectId: string, module: WorldModuleRecord): Promise<void>;
+  getSettings(): Promise<AppSettingsRecord | null>;
+  saveSettings(input: AppSettingsInput): Promise<AppSettingsRecord>;
   reviewProject(projectId: string): Promise<ValidationIssue[]>;
   completeModule(projectId: string, moduleId: string): Promise<AiSuggestionResult>;
   deriveModule(projectId: string, moduleId: string): Promise<AiSuggestionResult>;
@@ -145,6 +159,20 @@ export function createApiClient(baseUrl = "http://127.0.0.1:3001"): ApiClient {
         body: JSON.stringify(module)
       });
       await readJson<WorldModuleRecord>(response);
+    },
+    async getSettings() {
+      const response = await fetch(`${baseUrl}/api/settings`);
+      return readJson<AppSettingsRecord | null>(response);
+    },
+    async saveSettings(input) {
+      const response = await fetch(`${baseUrl}/api/settings`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(input)
+      });
+      return readJson<AppSettingsRecord>(response);
     },
     async reviewProject(projectId) {
       const response = await fetch(`${baseUrl}/api/projects/${projectId}/review`, {

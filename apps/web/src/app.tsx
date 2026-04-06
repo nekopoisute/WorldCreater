@@ -19,7 +19,7 @@ export function App() {
           element={<CollectionPage api={api} />}
         />
         <Route path="/projects/:projectId/pages/:moduleId" element={<ModulePage api={api} />} />
-        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/settings" element={<SettingsPage api={api} />} />
       </Routes>
     </BrowserRouter>
   );

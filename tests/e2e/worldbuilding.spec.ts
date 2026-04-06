@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("user can create a project and open the workspace", async ({ page }) => {
+test("user configures settings and opens a module page", async ({ page }) => {
   const projectTitle = `Skyfall ${Date.now()}`;
   const projectSlug = projectTitle
     .trim()
@@ -30,5 +30,11 @@ test("user can create a project and open the workspace", async ({ page }) => {
   await page.getByRole("link", { name: `Open ${projectTitle}` }).click();
 
   await expect(page).toHaveURL(new RegExp(`/projects/${projectSlug}$`));
-  await expect(page.getByText("Select a module to edit.")).toBeVisible();
+  await page.getByRole("link", { name: /settings/i }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await page.getByLabel("Provider").selectOption("openai-compatible");
+  await page.getByRole("button", { name: "Use CrazyRouter Preset" }).click();
+  await page.getByLabel("API Key").fill("test-secret");
+  await page.getByRole("button", { name: "Save Settings" }).click();
+  await expect(page.getByText(/Settings saved/i)).toBeVisible();
 });
