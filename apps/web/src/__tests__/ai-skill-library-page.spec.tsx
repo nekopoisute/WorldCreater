@@ -110,6 +110,42 @@ describe("AiSkillLibraryPage", () => {
     );
   });
 
+  it("reopens a newly created AI skill in edit mode even if the saved id matches the draft prefix", async () => {
+    const createdSkill = {
+      id: "ai-skill-123",
+      kind: "ai-skill" as const,
+      title: "未命名 AI 技能",
+      prompt: "",
+      output_format: "markdown" as const,
+      updated_at: "2026-04-07T00:00:00.000Z"
+    };
+    const api = {
+      listAiSkills: vi.fn().mockResolvedValue([]),
+      saveAiSkill: vi.fn().mockResolvedValue(createdSkill),
+      deleteEntity: vi.fn().mockResolvedValue(undefined)
+    };
+
+    render(
+      <MemoryRouter
+        initialEntries={["/worlds/glass-harbor/ai-skills"]}
+        future={{ v7_relativeSplatPath: true, v7_startTransition: true }}
+      >
+        <Routes>
+          <Route path="/worlds/:worldId/ai-skills" element={<AiSkillLibraryPage api={api as never} />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: "立即新建" }));
+    fireEvent.click(screen.getByRole("button", { name: "保存技能" }));
+    expect(await screen.findByText("未命名 AI 技能")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "编辑" }));
+
+    expect(await screen.findByRole("heading", { name: "编辑 AI 技能" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "保存修改" })).toBeTruthy();
+  });
+
   it("switches output format when editing", async () => {
     const api = {
       listAiSkills: vi.fn().mockResolvedValue([
