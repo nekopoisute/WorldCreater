@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CharacterSkillLibraryPage } from "../pages/character-skill-library-page";
+import type { CharacterSkillRecord } from "../lib/api-client";
 
 describe("CharacterSkillLibraryPage", () => {
   afterEach(() => {
