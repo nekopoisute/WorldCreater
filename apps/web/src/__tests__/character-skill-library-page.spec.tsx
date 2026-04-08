@@ -124,4 +124,107 @@ describe("CharacterSkillLibraryPage", () => {
       )
     );
   });
+
+  it("reopens a newly created skill in edit mode even if the saved id matches the draft prefix", async () => {
+    const createdSkill = {
+      id: "character-skill-123",
+      kind: "character-skill" as const,
+      name: "未命名技能",
+      category: "通用",
+      description: "",
+      prerequisites: "",
+      source: "",
+      restrictions: "",
+      created_at: "2026-04-06T00:00:00.000Z"
+    };
+    const api = {
+      listCharacterSkills: vi.fn().mockResolvedValue([]),
+      saveCharacterSkill: vi.fn().mockResolvedValue(createdSkill),
+      deleteEntity: vi.fn().mockResolvedValue(undefined)
+    };
+
+    render(
+      <MemoryRouter
+        initialEntries={["/worlds/glass-harbor/character-skills"]}
+        future={{ v7_relativeSplatPath: true, v7_startTransition: true }}
+      >
+        <Routes>
+          <Route
+            path="/worlds/:worldId/character-skills"
+            element={<CharacterSkillLibraryPage api={api as never} />}
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: "立即新建" }));
+    fireEvent.click(screen.getByRole("button", { name: "保存技能" }));
+    expect(await screen.findByText("未命名技能")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "编辑" }));
+
+    expect(await screen.findByRole("heading", { name: "编辑人物技能" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "保存修改" })).toBeTruthy();
+  });
+
+  it("ignores a stale initial load that resolves after a local save", async () => {
+    let resolveList: ((skills: CharacterSkillRecord[]) => void) | undefined;
+    const api = {
+      listCharacterSkills: vi.fn().mockImplementation(
+        () =>
+          new Promise<CharacterSkillRecord[]>((resolve) => {
+            resolveList = resolve;
+          })
+      ),
+      saveCharacterSkill: vi.fn().mockResolvedValue({
+        id: "character-skill-123",
+        kind: "character-skill" as const,
+        name: "未命名技能",
+        category: "通用",
+        description: "",
+        prerequisites: "",
+        source: "",
+        restrictions: "",
+        created_at: "2026-04-06T00:00:00.000Z"
+      }),
+      deleteEntity: vi.fn().mockResolvedValue(undefined)
+    };
+
+    render(
+      <MemoryRouter
+        initialEntries={["/worlds/glass-harbor/character-skills"]}
+        future={{ v7_relativeSplatPath: true, v7_startTransition: true }}
+      >
+        <Routes>
+          <Route
+            path="/worlds/:worldId/character-skills"
+            element={<CharacterSkillLibraryPage api={api as never} />}
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "立即新建" }));
+    fireEvent.click(screen.getByRole("button", { name: "保存技能" }));
+    expect(await screen.findByText("未命名技能")).toBeTruthy();
+
+    resolveList?.([
+      {
+        id: "stale-skill",
+        kind: "character-skill",
+        name: "旧技能",
+        category: "旧分类",
+        description: "",
+        prerequisites: "",
+        source: "",
+        restrictions: "",
+        created_at: "2026-04-05T00:00:00.000Z"
+      }
+    ]);
+
+    await waitFor(() => {
+      expect(screen.getByText("未命名技能")).toBeTruthy();
+      expect(screen.queryByText("旧技能")).toBeNull();
+    });
+  });
 });

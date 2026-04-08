@@ -1,9 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { CharacterSkillForm } from "../components/character-skill-form";
 import { EntityLibraryModal } from "../components/entity-library-modal";
 import { WorkbenchShell } from "../components/workbench-shell";
 import type { ApiClient, CharacterSkillRecord } from "../lib/api-client";
+
+type CharacterSkillModalState =
+  | {
+      mode: "create" | "edit";
+      draft: CharacterSkillRecord;
+    }
+  | null;
 
 export function CharacterSkillLibraryPage({
   api
@@ -12,14 +19,29 @@ export function CharacterSkillLibraryPage({
 }) {
   const { worldId = "" } = useParams();
   const [skills, setSkills] = useState<CharacterSkillRecord[]>([]);
-  const [activeDraft, setActiveDraft] = useState<CharacterSkillRecord | null>(null);
+  const [modalState, setModalState] = useState<CharacterSkillModalState>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const mutationVersionRef = useRef(0);
 
   useEffect(() => {
-    void api.listCharacterSkills(worldId).then(setSkills);
+    let isActive = true;
+    const requestVersion = mutationVersionRef.current;
+
+    void api.listCharacterSkills(worldId).then((loadedSkills) => {
+      if (!isActive || mutationVersionRef.current !== requestVersion) {
+        return;
+      }
+
+      setSkills(loadedSkills);
+    });
+
+    return () => {
+      isActive = false;
+    };
   }, [api, worldId]);
 
-  const isCreating = activeDraft?.id.startsWith("character-skill-") ?? false;
+  const activeDraft = modalState?.draft ?? null;
+  const isCreating = modalState?.mode === "create";
   const activeTitle = isCreating ? "新建人物技能" : "编辑人物技能";
 
   const createDraft = () => {
@@ -42,6 +64,7 @@ export function CharacterSkillLibraryPage({
       return;
     }
 
+    mutationVersionRef.current += 1;
     setIsSaving(true);
     try {
       const saved = await api.saveCharacterSkill(worldId, activeDraft);
@@ -54,7 +77,7 @@ export function CharacterSkillLibraryPage({
         next[index] = { ...saved, created_at: current[index].created_at };
         return next;
       });
-      setActiveDraft(null);
+      setModalState(null);
     } finally {
       setIsSaving(false);
     }
@@ -67,6 +90,7 @@ export function CharacterSkillLibraryPage({
     }
 
     await api.deleteEntity(worldId, "character-skill", skill.id);
+    mutationVersionRef.current += 1;
     setSkills((current) => current.filter((item) => item.id !== skill.id));
   };
 
@@ -79,7 +103,11 @@ export function CharacterSkillLibraryPage({
             <h1>人物技能库</h1>
             <p className="wb-lead">管理世界中可用的角色技能，支持快速新建与编辑。</p>
           </div>
-          <button className="wb-button" type="button" onClick={() => setActiveDraft(createDraft())}>
+          <button
+            className="wb-button"
+            type="button"
+            onClick={() => setModalState({ mode: "create", draft: createDraft() })}
+          >
             新建技能
           </button>
         </div>
@@ -92,7 +120,7 @@ export function CharacterSkillLibraryPage({
                 <button
                   className="wb-button"
                   type="button"
-                  onClick={() => setActiveDraft(createDraft())}
+                  onClick={() => setModalState({ mode: "create", draft: createDraft() })}
                 >
                   立即新建
                 </button>
@@ -104,7 +132,11 @@ export function CharacterSkillLibraryPage({
                 <strong>{skill.name}</strong>
                 <span>{skill.category}</span>
                 <div className="wb-list__actions">
-                  <button className="wb-button" type="button" onClick={() => setActiveDraft(skill)}>
+                  <button
+                    className="wb-button"
+                    type="button"
+                    onClick={() => setModalState({ mode: "edit", draft: { ...skill } })}
+                  >
                     编辑
                   </button>
                   <button
@@ -121,12 +153,14 @@ export function CharacterSkillLibraryPage({
         </ul>
       </section>
       {activeDraft ? (
-        <EntityLibraryModal title={activeTitle} onClose={() => setActiveDraft(null)}>
+        <EntityLibraryModal title={activeTitle} onClose={() => setModalState(null)}>
           <CharacterSkillForm
             draft={activeDraft}
-            onChange={setActiveDraft}
+            onChange={(nextDraft) =>
+              setModalState((current) => (current ? { ...current, draft: nextDraft } : current))
+            }
             onSubmit={() => void handleSave()}
-            onCancel={() => setActiveDraft(null)}
+            onCancel={() => setModalState(null)}
             submitLabel={isCreating ? "保存技能" : "保存修改"}
             isSaving={isSaving}
           />
