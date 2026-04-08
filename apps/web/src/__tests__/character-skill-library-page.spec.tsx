@@ -53,6 +53,7 @@ describe("CharacterSkillLibraryPage", () => {
     );
 
     expect(await screen.findByText("弧光刃")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "弧光刃" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "编辑" }));
     fireEvent.change(screen.getByLabelText("技能名称"), { target: { value: "弧光刃·改" } });
