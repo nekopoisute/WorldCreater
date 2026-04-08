@@ -94,7 +94,7 @@ export function CharacterSkillLibraryPage({
                   type="button"
                   onClick={() => setActiveDraft(createDraft())}
                 >
-                  创建技能
+                  立即新建
                 </button>
               </div>
             </li>

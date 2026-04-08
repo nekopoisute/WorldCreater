@@ -110,7 +110,7 @@ describe("CharacterSkillLibraryPage", () => {
     );
 
     expect((await screen.findAllByText("还没有人物技能")).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole("button", { name: "创建技能" }));
+    fireEvent.click(screen.getByRole("button", { name: "立即新建" }));
     fireEvent.click(screen.getByRole("button", { name: "保存技能" }));
 
     await waitFor(() =>
