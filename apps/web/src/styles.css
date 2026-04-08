@@ -688,6 +688,32 @@ a {
   padding-top: 0;
 }
 
+.wb-list__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.wb-button--ghost {
+  background: rgba(160, 80, 45, 0.12);
+  color: #7e4c2b;
+  box-shadow: none;
+}
+
+.entity-library-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.entity-library-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
 .workspace-sidecard {
   padding: 18px;
   border-radius: 22px;
