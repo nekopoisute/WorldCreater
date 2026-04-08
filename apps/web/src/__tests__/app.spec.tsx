@@ -54,6 +54,7 @@ describe("App route copy", () => {
     render(<App />);
 
     expect(screen.queryByRole("heading", { name: heading })).toBeNull();
+    expect(document.body.innerHTML).toBe("<div></div>");
   });
 
   it("renders clean Chinese empty copy on the maps page", async () => {
