@@ -199,10 +199,9 @@ describe("CharacterPage", () => {
       </MemoryRouter>
     );
 
-    // Add skill via the skill tree "学习" button
-    fireEvent.click(
-      await screen.findByRole("button", { name: "\u5b66\u4e60\u5f27\u5149\u5203" })
-    );
+    // Open the picker and add the skill
+    fireEvent.click(await screen.findByRole("button", { name: "+ \u6dfb\u52a0\u6280\u80fd" }));
+    fireEvent.click(screen.getByRole("button", { name: "\u5f27\u5149\u5203" }));
     // Edit level directly in the tree node
     fireEvent.change(screen.getByLabelText("\u5f27\u5149\u5203 \u7b49\u7ea7"), {
       target: { value: "4" }
