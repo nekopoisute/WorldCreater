@@ -1,10 +1,11 @@
 import { useState } from "react";
 import type { CharacterProfileRecord, CharacterSkillRecord } from "../lib/api-client";
 
-const NODE_W = 88;
-const NODE_H = 72;
-const H_GAP = 18;
-const V_GAP = 44;
+const NODE_W = 96;
+const H_GAP = 20;
+const ICON_BOTTOM = 64;  // bezier endpoint: bottom of icon within node
+const NODE_H = 128;      // full node height for vertical layout spacing
+const V_GAP = 48;
 
 type LayoutNode = {
   skill: CharacterSkillRecord;
@@ -95,13 +96,49 @@ const CATEGORY_EMOJI: Record<string, string> = {
   其他: "⭐"
 };
 
+function SkillDetailModal({
+  skill,
+  onClose
+}: {
+  skill: CharacterSkillRecord;
+  onClose(): void;
+}) {
+  return (
+    <div className="skill-detail-overlay" onClick={onClose}>
+      <div className="skill-detail-modal" onClick={(e) => e.stopPropagation()}>
+        <button className="skill-detail-modal__close" type="button" onClick={onClose}>
+          {"×"}
+        </button>
+        <strong className="skill-detail-modal__name">{skill.name}</strong>
+        <span className="wb-tag">{skill.category}</span>
+        {skill.description ? <p>{skill.description}</p> : null}
+        {skill.prerequisites ? (
+          <p className="skill-detail-modal__meta">{"前置：" + skill.prerequisites}</p>
+        ) : null}
+        {skill.source ? (
+          <p className="skill-detail-modal__meta">{"来源：" + skill.source}</p>
+        ) : null}
+        {skill.restrictions ? (
+          <p className="skill-detail-modal__meta">{"限制：" + skill.restrictions}</p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function SkillTreeNode({
-  node
+  node,
+  onAdd,
+  onRemove,
+  onChangeLevel,
+  onShowDetail
 }: {
   node: LayoutNode;
-  worldId: string;
+  onAdd(skillId: string): void;
+  onRemove(skillId: string): void;
+  onChangeLevel(skillId: string, value: number): void;
+  onShowDetail(skill: CharacterSkillRecord): void;
 }) {
-  const [hovered, setHovered] = useState(false);
   const { skill, learnedEntry } = node;
   const learned = learnedEntry !== undefined;
   const icon = CATEGORY_EMOJI[skill.category] ?? "⭐";
@@ -110,36 +147,55 @@ function SkillTreeNode({
     <div
       className={`skill-tree-node${learned ? " skill-tree-node--learned" : " skill-tree-node--locked"}`}
       style={{ left: node.x, top: node.y }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
     >
-      {hovered ? (
-        <div className="skill-tree-tooltip">
-          <strong className="skill-tree-tooltip__name">{skill.name}</strong>
-          <span className="wb-tag">{skill.category}</span>
-          {learned ? (
-            <span className="skill-tree-tooltip__level">{"已学 Lv." + learnedEntry!.value}</span>
-          ) : (
-            <span className="skill-tree-tooltip__locked">{"未学"}</span>
-          )}
-          {skill.description ? (
-            <p className="skill-tree-tooltip__desc">{skill.description}</p>
-          ) : null}
-          {skill.prerequisites ? (
-            <p className="skill-tree-tooltip__pre">{"前置：" + skill.prerequisites}</p>
-          ) : null}
-          {learnedEntry?.description ? (
-            <p className="skill-tree-tooltip__note">{learnedEntry.description}</p>
-          ) : null}
-        </div>
+      {learned ? (
+        <button
+          className="skill-tree-node__remove"
+          type="button"
+          title={"移除 " + skill.name}
+          onClick={() => onRemove(skill.id)}
+        >
+          {"×"}
+        </button>
       ) : null}
-      <div className="skill-tree-node__icon">
+
+      <button
+        className="skill-tree-node__icon"
+        type="button"
+        title={skill.name}
+        onClick={() => onShowDetail(skill)}
+      >
         <span>{icon}</span>
         {learned && learnedEntry!.value > 0 ? (
           <span className="skill-tree-node__level-badge">{learnedEntry!.value}</span>
         ) : null}
-      </div>
+      </button>
+
       <span className="skill-tree-node__name">{skill.name}</span>
+
+      {learned ? (
+        <input
+          className="skill-tree-node__level-input"
+          type="number"
+          min={0}
+          max={5}
+          value={learnedEntry!.value}
+          aria-label={skill.name + " 等级"}
+          onChange={(e) => {
+            const v = Math.min(5, Math.max(0, Math.floor(e.target.valueAsNumber) || 0));
+            onChangeLevel(skill.id, v);
+          }}
+        />
+      ) : (
+        <button
+          className="skill-tree-node__add"
+          type="button"
+          aria-label={"学习" + skill.name}
+          onClick={() => onAdd(skill.id)}
+        >
+          {"学习"}
+        </button>
+      )}
     </div>
   );
 }
@@ -148,12 +204,18 @@ function SkillTreeCategory({
   category,
   skills,
   learnedMap,
-  worldId
+  onAdd,
+  onRemove,
+  onChangeLevel,
+  onShowDetail
 }: {
   category: string;
   skills: CharacterSkillRecord[];
   learnedMap: Map<string, CharacterProfileRecord["skills"][number]>;
-  worldId: string;
+  onAdd(skillId: string): void;
+  onRemove(skillId: string): void;
+  onChangeLevel(skillId: string, value: number): void;
+  onShowDetail(skill: CharacterSkillRecord): void;
 }) {
   const roots = buildCategoryTree(skills, learnedMap);
 
@@ -168,7 +230,7 @@ function SkillTreeCategory({
 
   const canvasW = Math.max(offsetX, NODE_W);
   const maxY = allNodes.reduce((m, n) => Math.max(m, n.y), 0);
-  const canvasH = maxY + NODE_H + 20;
+  const canvasH = maxY + NODE_H + 12;
 
   const learnedCount = allNodes.filter((n) => n.learnedEntry !== undefined).length;
 
@@ -183,14 +245,10 @@ function SkillTreeCategory({
         ) : null}
       </div>
       <div className="skill-tree-canvas-wrap" style={{ height: canvasH }}>
-        <svg
-          className="skill-tree-svg"
-          width={canvasW}
-          height={canvasH}
-        >
+        <svg className="skill-tree-svg" width={canvasW} height={canvasH}>
           {edges.map((edge, i) => {
             const x1 = edge.from.x + NODE_W / 2;
-            const y1 = edge.from.y + NODE_H;
+            const y1 = edge.from.y + ICON_BOTTOM;
             const x2 = edge.to.x + NODE_W / 2;
             const y2 = edge.to.y;
             const cy = (y1 + y2) / 2;
@@ -207,7 +265,14 @@ function SkillTreeCategory({
           })}
         </svg>
         {allNodes.map((node) => (
-          <SkillTreeNode key={node.skill.id} node={node} worldId={worldId} />
+          <SkillTreeNode
+            key={node.skill.id}
+            node={node}
+            onAdd={onAdd}
+            onRemove={onRemove}
+            onChangeLevel={onChangeLevel}
+            onShowDetail={onShowDetail}
+          />
         ))}
       </div>
     </div>
@@ -217,13 +282,41 @@ function SkillTreeCategory({
 export function CharacterSkillTree({
   character,
   allSkills,
-  worldId
+  worldId,
+  onChange
 }: {
   character: CharacterProfileRecord;
   allSkills: CharacterSkillRecord[];
   worldId: string;
+  onChange(character: CharacterProfileRecord): void;
 }) {
+  const [detailSkill, setDetailSkill] = useState<CharacterSkillRecord | null>(null);
+
   const learnedMap = new Map(character.skills.map((e) => [e.skill_id, e]));
+
+  function handleAdd(skillId: string) {
+    if (learnedMap.has(skillId)) return;
+    onChange({
+      ...character,
+      skills: [...character.skills, { skill_id: skillId, value: 1, description: "" }]
+    });
+  }
+
+  function handleRemove(skillId: string) {
+    onChange({
+      ...character,
+      skills: character.skills.filter((e) => e.skill_id !== skillId)
+    });
+  }
+
+  function handleChangeLevel(skillId: string, value: number) {
+    onChange({
+      ...character,
+      skills: character.skills.map((e) =>
+        e.skill_id === skillId ? { ...e, value } : e
+      )
+    });
+  }
 
   const grouped = new Map<string, CharacterSkillRecord[]>();
   for (const skill of allSkills) {
@@ -242,8 +335,6 @@ export function CharacterSkillTree({
     return catA.localeCompare(catB, "zh");
   });
 
-  const learnedCount = character.skills.length;
-
   if (allSkills.length === 0) {
     return (
       <section className="wb-card">
@@ -260,18 +351,23 @@ export function CharacterSkillTree({
 
   return (
     <section className="wb-card">
+      {detailSkill ? (
+        <SkillDetailModal skill={detailSkill} onClose={() => setDetailSkill(null)} />
+      ) : null}
+
       <div className="wb-section-heading">
         <div>
           <p className="wb-kicker">{"学习路径"}</p>
           <h2>{"技能树"}</h2>
         </div>
         <span className="skill-tree-progress">
-          {learnedCount + " / " + allSkills.length + " 已学"}
+          {character.skills.length + " / " + allSkills.length + " 已学"}
         </span>
       </div>
       <p className="wb-hint">
-        {"已学技能高亮显示，连线为前置关系（虚线表示未学前置），鼠标悬停查看详情。"}
+        {"点击图标查看技能详情，「学习」添加技能，× 移除，图标下方可编辑等级（0–5）。"}
       </p>
+
       <div className="skill-tree-groups">
         {sortedCategories.map(([category, skills]) => (
           <SkillTreeCategory
@@ -279,7 +375,10 @@ export function CharacterSkillTree({
             category={category}
             skills={skills}
             learnedMap={learnedMap}
-            worldId={worldId}
+            onAdd={handleAdd}
+            onRemove={handleRemove}
+            onChangeLevel={handleChangeLevel}
+            onShowDetail={setDetailSkill}
           />
         ))}
       </div>

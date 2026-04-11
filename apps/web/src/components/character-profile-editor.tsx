@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { AttributeRadar } from "./attribute-radar";
 import { CharacterInventoryPanel } from "./character-inventory-panel";
-import { CharacterSkillTable } from "./character-skill-table";
 import { CharacterSkillTree } from "./character-skill-tree";
 import { ImagePanel } from "./image-panel";
 import { RelationshipListEditor } from "./relationship-list-editor";
@@ -280,19 +279,12 @@ export function CharacterProfileEditor({
           </div>
         </section>
 
-        {/* Row 3: Relationships | Skill Table */}
-        <div className="character-layout">
-          <RelationshipListEditor
-            entityOptions={entityOptions}
-            relationships={character.relationships}
-            onChange={(relationships) => onChange({ ...character, relationships })}
-          />
-          <CharacterSkillTable
-            rows={character.skills}
-            skills={skillOptions}
-            onChange={(skills) => onChange({ ...character, skills })}
-          />
-        </div>
+        {/* Row 3: Relationships */}
+        <RelationshipListEditor
+          entityOptions={entityOptions}
+          relationships={character.relationships}
+          onChange={(relationships) => onChange({ ...character, relationships })}
+        />
       </section>
 
       <div className="character-page-layout__sidebar">
@@ -321,6 +313,7 @@ export function CharacterProfileEditor({
         character={character}
         allSkills={skillOptions}
         worldId={worldId}
+        onChange={onChange}
       />
     </div>
   );
