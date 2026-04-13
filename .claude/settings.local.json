@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//c/Users/zcl12/.worktrees/**)",
+      "Bash(npm --prefix . run test --workspace @world/web -- --reporter=verbose project-home-page.spec.tsx world-dashboard-page.spec.tsx character-page.spec.tsx character-library-page.spec.tsx)",
+      "Bash(npm run:*)",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(json.dumps\\(d.get\\(''''vitest'''',d.get\\(''''scripts'''',{}\\)\\), indent=2\\)\\)\")",
+      "Bash(npx vitest:*)",
+      "Bash(xargs grep:*)",
+      "Bash(git:*)",
+      "WebSearch",
+      "Bash(npm install:*)",
+      "Bash(npm test:*)",
+      "Bash(C:/Users/zcl12/.claude/plugins/cache/claude-plugins-official/superpowers/5.0.7/skills/brainstorming/scripts/start-server.sh:*)"
+    ]
+  }
+}
