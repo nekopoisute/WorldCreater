@@ -240,7 +240,7 @@ export function registerImageRoutes(app: FastifyInstance, config: AppConfig): vo
         const model = settings.image_model?.trim() || "dall-e-3";
         const imageBaseUrl = settings.image_base_url?.trim() || settings.baseUrl;
         const imageApiKey = settings.image_api_key?.trim() || settings.apiKey;
-        const response = await fetch(`${imageBaseUrl.replace(/\/$/, "")}/v1/images/generations`, {
+        const response = await fetch(`${imageBaseUrl.replace(/\/$/, "")}/images/generations`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
