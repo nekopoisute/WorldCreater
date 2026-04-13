@@ -1,4 +1,13 @@
 import { z } from "zod";
+import {
+  sharedDimensionEssaySectionIds,
+  sharedDimensionEvidenceEntityKindIds,
+  sharedDimensionEvidenceGroupIds,
+  sharedDimensionStructureFieldIds,
+  sharedDimensionStructureListFieldIds,
+  sharedDimensionStructureTextFieldIds,
+  sharedDimensionTemplateIds
+} from "./dimensions";
 
 export const moduleTypeSchema = z.enum([
   "character",
@@ -20,7 +29,9 @@ export const cardTypeSchema = z.enum([
   "event",
   "rule",
   "custom",
-  "ability"
+  "ability",
+  "item",
+  "flora"
 ]);
 
 export const moduleSourceSchema = z.object({
@@ -40,6 +51,10 @@ export const appSettingsSchema = z.object({
   model: z.string().min(1),
   apiKey: z.string().min(1),
   preset: z.enum(["custom", "crazyrouter"]).default("custom"),
+  comfyui_url: z.string().default("http://127.0.0.1:8188"),
+  image_model: z.string().default(""),
+  image_base_url: z.string().optional(),
+  image_api_key: z.string().optional(),
   updated_at: z.string().datetime()
 });
 
@@ -107,6 +122,7 @@ export const worldCardSchema = z.object({
   type: cardTypeSchema,
   title: z.string().min(1),
   summary: z.string().default(""),
+  image_url: z.string().optional(),
   tags: z.array(z.string()).default([]),
   status: moduleStatusSchema.default("draft"),
   fields: z.record(z.string(), z.unknown()).default({}),
@@ -123,6 +139,142 @@ export const dimensionNoteSchema = z.object({
   unresolved_questions: z.array(z.string()).default([]),
   updated_at: z.string().datetime()
 });
+
+const dimensionStructureListValueSchema = z.array(z.string());
+const dimensionStructureFieldIdSchema = z.enum(sharedDimensionStructureFieldIds);
+const dimensionEssaySectionIdSchema = z.enum(sharedDimensionEssaySectionIds);
+const dimensionEvidenceGroupIdSchema = z.enum(sharedDimensionEvidenceGroupIds);
+const dimensionEvidenceEntityKindSchema = z.enum(
+  sharedDimensionEvidenceEntityKindIds
+);
+const dimensionTemplateIdSchema = z.enum(sharedDimensionTemplateIds);
+const dimensionStructureTextFieldIdSchema = z.enum(
+  sharedDimensionStructureTextFieldIds
+);
+const dimensionStructureListFieldIdSchema = z.enum(
+  sharedDimensionStructureListFieldIds
+);
+
+export const dimensionStructureSchema = z
+  .object({
+    thesis: z.string(),
+    current_conclusion: z.string(),
+    preconditions: dimensionStructureListValueSchema,
+    carriers: dimensionStructureListValueSchema,
+    main_tensions: dimensionStructureListValueSchema,
+    failure_effects: dimensionStructureListValueSchema,
+    affects: z.array(dimensionTemplateIdSchema),
+    depends_on: z.array(dimensionTemplateIdSchema),
+    open_points: dimensionStructureListValueSchema
+  })
+  .strict();
+
+export const dimensionEssaySchema = z
+  .object({
+    definition: z.string(),
+    operation: z.string(),
+    exceptions: z.string(),
+    typical_scenes: z.string(),
+    misreading: z.string(),
+    narrative_value: z.string()
+  })
+  .strict();
+
+export const dimensionReviewSchema = z.object({
+  status: z.enum(["draft", "needs-review", "conflicted", "stable"]),
+  progress: z.number().int().min(0).max(100),
+  last_reviewed_at: z.string().datetime().optional(),
+  issue_count: z.number().int().min(0).default(0)
+}).strict();
+
+export const dimensionEvidenceRowSchema = z.object({
+  id: z.string().min(1),
+  group_id: dimensionEvidenceGroupIdSchema,
+  entity_id: z.string().min(1),
+  entity_kind: dimensionEvidenceEntityKindSchema,
+  note: z.string().default("")
+}).strict();
+
+const dimensionStructureTextSuggestionRowSchema = z
+  .object({
+    field_id: dimensionStructureTextFieldIdSchema,
+    value: z.string(),
+    reason: z.string().min(1)
+  })
+  .strict();
+
+const dimensionStructureListSuggestionRowSchema = z
+  .object({
+    field_id: dimensionStructureListFieldIdSchema,
+    value: dimensionStructureListValueSchema,
+    reason: z.string().min(1)
+  })
+  .strict();
+
+export const dimensionStructureSuggestionRowSchema = z.union([
+  dimensionStructureTextSuggestionRowSchema,
+  dimensionStructureListSuggestionRowSchema
+]);
+
+export const dimensionEssaySuggestionRowSchema = z
+  .object({
+    section_id: dimensionEssaySectionIdSchema,
+    content: z.string().min(1),
+    reason: z.string().min(1)
+  })
+  .strict();
+
+export const dimensionEvidenceSuggestionRowSchema = z
+  .object({
+    entity_id: z.string().min(1),
+    entity_kind: dimensionEvidenceEntityKindSchema,
+    group_id: dimensionEvidenceGroupIdSchema,
+    reason: z.string().min(1)
+  })
+  .strict();
+
+export const dimensionSectionSchema = z
+  .object({
+    id: z.string().min(1),
+    title: z.string().min(1),
+    body: z.string().default(""),
+    order: z.number().int().min(0),
+    created_at: z.string().datetime()
+  })
+  .strict();
+
+export const dimensionSectionSuggestionRowSchema = z
+  .object({
+    section_id: z.string().min(1),
+    content: z.string().min(1),
+    reason: z.string().min(1)
+  })
+  .strict();
+
+export const dimensionSuggestionWorkspaceSchema = z.object({
+  structure_suggestions: z.array(dimensionStructureSuggestionRowSchema).default([]),
+  essay_suggestions: z.array(dimensionEssaySuggestionRowSchema).default([]),
+  evidence_suggestions: z.array(dimensionEvidenceSuggestionRowSchema).default([]),
+  section_suggestions: z.array(dimensionSectionSuggestionRowSchema).default([])
+}).strict();
+
+export const dimensionRecordSchema = z.object({
+  dimension_id: dimensionTemplateIdSchema,
+  title: z.string().min(1),
+  summary: z.string().default(""),
+  structure: dimensionStructureSchema,
+  essay: dimensionEssaySchema,
+  sections: z.array(dimensionSectionSchema).default([]),
+  evidence: z.array(dimensionEvidenceRowSchema).default([]),
+  review: dimensionReviewSchema,
+  llm_workspace: dimensionSuggestionWorkspaceSchema.default({
+    structure_suggestions: [],
+    essay_suggestions: [],
+    evidence_suggestions: [],
+    section_suggestions: []
+  }),
+  updated_at: z.string().datetime()
+}).strict();
 
 export const cardPackSchema = z.object({
   id: z.string().min(1),
@@ -144,6 +296,7 @@ export const timelineEntrySchema = z.object({
 
 const packGraphNodeTypeSchema = z.enum([
   "dimension-root",
+  "reference-node",
   "character-ref",
   "region-ref",
   "timeline-ref",
@@ -224,15 +377,7 @@ export const storyPackExecutionInputSchema = z.object({
 
 const scoreSchema = z.number().int().min(0).max(100);
 
-export const entityKindSchema = z.enum([
-  "character",
-  "region",
-  "faction",
-  "event",
-  "rule",
-  "character-skill",
-  "ai-skill"
-]);
+export const entityKindSchema = z.enum(sharedDimensionEvidenceEntityKindIds);
 
 export const characterSkillSchema = z.object({
   id: z.string().min(1),
@@ -332,6 +477,16 @@ export const characterProfileSchema = z.object({
       })
     )
     .default([]),
+  image_url: z.string().optional(),
+  inventory: z
+    .array(
+      z.object({
+        item_id: z.string().min(1),
+        quantity: z.number().int().min(1).default(1),
+        note: z.string().default("")
+      })
+    )
+    .default([]),
   created_at: z.string().datetime(),
   updated_at: z.string().datetime()
 });
@@ -362,6 +517,13 @@ export type CardReference = z.infer<typeof cardReferenceSchema>;
 export type WorldManifest = z.infer<typeof worldManifestSchema>;
 export type WorldCard = z.infer<typeof worldCardSchema>;
 export type DimensionNote = z.infer<typeof dimensionNoteSchema>;
+export type DimensionReview = z.infer<typeof dimensionReviewSchema>;
+export type DimensionEvidenceRow = z.infer<typeof dimensionEvidenceRowSchema>;
+export type DimensionSection = z.infer<typeof dimensionSectionSchema>;
+export type DimensionSuggestionWorkspace = z.infer<
+  typeof dimensionSuggestionWorkspaceSchema
+>;
+export type DimensionRecord = z.infer<typeof dimensionRecordSchema>;
 export type CardPack = z.infer<typeof cardPackSchema>;
 export type TimelineEntry = z.infer<typeof timelineEntrySchema>;
 export type PackGraphNode = z.infer<typeof packGraphNodeSchema>;

@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
+  dimensionRecordSchema,
+  dimensionSuggestionWorkspaceSchema,
+  dimensionTemplateCatalog,
+  getDimensionTemplate,
+  sharedDimensionEvidenceEntityKindIds
+} from "../index";
+import {
+  dimensionEssaySectionCatalog,
+  dimensionEvidenceGroupCatalog,
+  dimensionFieldCatalog,
+  sharedDimensionEssaySectionIds,
+  sharedDimensionEvidenceGroupIds,
+  sharedDimensionStructureFieldIds
+} from "../dimensions";
+import {
   aiSkillEntitySchema,
   appSettingsSchema,
   cardPackSchema,
@@ -7,6 +22,7 @@ import {
   characterSkillSchema,
   dimensionNoteSchema,
   entityIndexEntrySchema,
+  entityKindSchema,
   generationTaskSchema,
   moduleSchema,
   packGraphDocumentSchema,
@@ -68,6 +84,34 @@ describe("domain schemas", () => {
     });
 
     expect(parsed.provider).toBe("openai-compatible");
+  });
+
+  it("parses app settings with optional image credentials", () => {
+    const withImage = appSettingsSchema.parse({
+      provider: "openai-compatible",
+      baseUrl: "https://llm.example/v1",
+      model: "deepseek-chat",
+      apiKey: "llm-key",
+      preset: "custom",
+      image_base_url: "https://img.example/v1",
+      image_api_key: "img-key",
+      updated_at: "2026-04-13T00:00:00.000Z"
+    });
+
+    expect(withImage.image_base_url).toBe("https://img.example/v1");
+    expect(withImage.image_api_key).toBe("img-key");
+
+    const withoutImage = appSettingsSchema.parse({
+      provider: "openai-compatible",
+      baseUrl: "https://llm.example/v1",
+      model: "deepseek-chat",
+      apiKey: "llm-key",
+      preset: "custom",
+      updated_at: "2026-04-13T00:00:00.000Z"
+    });
+
+    expect(withoutImage.image_base_url).toBeUndefined();
+    expect(withoutImage.image_api_key).toBeUndefined();
   });
 
   it("parses a world manifest with dashboard metadata", () => {
@@ -157,6 +201,471 @@ describe("domain schemas", () => {
     expect(task.status).toBe("completed");
   });
 
+  it("defines corrected identity friction and wonder system templates", () => {
+    expect(dimensionTemplateCatalog["identity-friction"].title).toBe("身份摩擦");
+    expect(dimensionTemplateCatalog["wonder-system"].essaySections).toContain(
+      "operation"
+    );
+  });
+
+  it("defines explicit shared structure, essay, and evidence ids", () => {
+    expect(sharedDimensionStructureFieldIds).toEqual([
+      "thesis",
+      "current_conclusion",
+      "preconditions",
+      "carriers",
+      "main_tensions",
+      "failure_effects",
+      "affects",
+      "depends_on",
+      "open_points"
+    ]);
+    expect(sharedDimensionEssaySectionIds).toEqual([
+      "definition",
+      "operation",
+      "exceptions",
+      "typical_scenes",
+      "misreading",
+      "narrative_value"
+    ]);
+    expect(sharedDimensionEvidenceGroupIds).toEqual([
+      "direct",
+      "indirect",
+      "exception"
+    ]);
+  });
+
+  it("defines shared catalog metadata for structure fields, essay sections, and evidence groups", () => {
+    expect(dimensionFieldCatalog.every((field) => field.hint.trim().length > 0)).toBe(
+      true
+    );
+    expect(
+      dimensionFieldCatalog.every(
+        (field) =>
+          field.control === "textarea" ||
+          field.control === "string-list"
+      )
+    ).toBe(true);
+    expect(
+      dimensionEssaySectionCatalog.every(
+        (section) => section.promptHint.trim().length > 0
+      )
+    ).toBe(true);
+    expect(
+      dimensionEvidenceGroupCatalog.every(
+        (group) => group.allowedEntityKinds.length > 0
+      )
+    ).toBe(true);
+    expect(
+      dimensionEvidenceGroupCatalog.every(
+        (group) => group.allowedEntityKinds.join("|") === sharedDimensionEvidenceEntityKindIds.join("|")
+      )
+    ).toBe(true);
+    expect(dimensionEvidenceGroupCatalog.find((group) => group.id === "direct"))
+      .toBeDefined();
+  });
+
+  it("parses a layered dimension record", () => {
+    const parsed = dimensionRecordSchema.parse({
+      dimension_id: "origin-myth",
+      title: "起源母题",
+      summary: "港口将自身解释为被允许的复苏。",
+      structure: {
+        thesis: "复苏神话为当前统治提供合法性。",
+        current_conclusion: "神话仍在被祭司垄断解释。",
+        preconditions: ["必须保留潮汐圣所"],
+        carriers: ["祭司团", "港务议会"],
+        main_tensions: ["旧口述与新编年史冲突"],
+        failure_effects: ["统治失去神授来源"],
+        affects: ["belief-ritual", "power-structure"],
+        depends_on: ["era-pressure"],
+        open_points: ["第一版叙事是谁删改的"]
+      },
+      essay: {
+        definition: "这套神话解释了港口为何被允许存在。",
+        operation: "祭典通过潮汐重演神话并分配解释权。",
+        exceptions: "",
+        typical_scenes: "新船入港时必须诵读残篇。",
+        misreading: "外地人误以为这是纯宗教庆典。",
+        narrative_value: "它能把所有权力斗争重新包装成神意争夺。"
+      },
+      evidence: [
+        {
+          id: "evidence-1",
+          group_id: "direct",
+          entity_id: "tide-oracle",
+          entity_kind: "character",
+          note: "她是神话唯一活体见证。"
+        }
+      ],
+      review: {
+        status: "draft",
+        progress: 42,
+        issue_count: 3
+      },
+      llm_workspace: {
+        structure_suggestions: [],
+        essay_suggestions: [],
+        evidence_suggestions: []
+      },
+      updated_at: "2026-04-09T00:00:00.000Z"
+    });
+
+    expect(parsed.evidence[0].group_id).toBe("direct");
+  });
+
+  it("parses staged suggestion workspace rows", () => {
+    const parsed = dimensionSuggestionWorkspaceSchema.parse({
+      structure_suggestions: [
+        {
+          field_id: "thesis",
+          value: "神话先于制度，制度靠神话续命。",
+          reason: "当前 thesis 为空。"
+        }
+      ],
+      essay_suggestions: [],
+      evidence_suggestions: []
+    });
+
+    expect(parsed.structure_suggestions).toHaveLength(1);
+  });
+
+  it("rejects layered dimension records with non-shared structure or essay keys", () => {
+    expect(() =>
+      dimensionRecordSchema.parse({
+        dimension_id: "origin-myth",
+        title: "起源母题",
+        summary: "",
+        structure: {
+          thesis: "A",
+          current_conclusion: "B",
+          preconditions: [],
+          carriers: [],
+          main_tensions: [],
+          failure_effects: [],
+          affects: [],
+          depends_on: [],
+          open_points: [],
+          unknown_field: "not allowed"
+        },
+        essay: {
+          definition: "",
+          operation: "",
+          exceptions: "",
+          typical_scenes: "",
+          misreading: "",
+          narrative_value: "",
+          extra_section: "not allowed"
+        },
+        evidence: [],
+        review: {
+          status: "draft",
+          progress: 0,
+          issue_count: 0
+        },
+        llm_workspace: {
+          structure_suggestions: [],
+          essay_suggestions: [],
+          evidence_suggestions: []
+        },
+        updated_at: "2026-04-09T00:00:00.000Z"
+      })
+    ).toThrow();
+  });
+
+  it("rejects suggestion workspace rows with invalid shared field ids", () => {
+    expect(() =>
+      dimensionSuggestionWorkspaceSchema.parse({
+        structure_suggestions: [
+          {
+            field_id: "random-field",
+            value: "x",
+            reason: "invalid shared field id"
+          }
+        ],
+        essay_suggestions: [
+          {
+            section_id: "random-section",
+            content: "x",
+            reason: "invalid shared section id"
+          }
+        ],
+        evidence_suggestions: []
+      })
+    ).toThrow();
+  });
+
+  it("rejects invalid structure suggestion field/value combinations", () => {
+    expect(() =>
+      dimensionSuggestionWorkspaceSchema.parse({
+        structure_suggestions: [
+          {
+            field_id: "thesis",
+            value: ["should-be-string"],
+            reason: "wrong value type for text field"
+          }
+        ],
+        essay_suggestions: [],
+        evidence_suggestions: []
+      })
+    ).toThrow();
+
+    expect(() =>
+      dimensionSuggestionWorkspaceSchema.parse({
+        structure_suggestions: [
+          {
+            field_id: "preconditions",
+            value: "should-be-list",
+            reason: "wrong value type for list field"
+          }
+        ],
+        essay_suggestions: [],
+        evidence_suggestions: []
+      })
+    ).toThrow();
+  });
+
+  it("rejects unknown keys on layered record, review, evidence rows, and workspace", () => {
+    expect(() =>
+      dimensionRecordSchema.parse({
+        dimension_id: "origin-myth",
+        title: "起源母题",
+        summary: "",
+        structure: {
+          thesis: "",
+          current_conclusion: "",
+          preconditions: [],
+          carriers: [],
+          main_tensions: [],
+          failure_effects: [],
+          affects: [],
+          depends_on: [],
+          open_points: []
+        },
+        essay: {
+          definition: "",
+          operation: "",
+          exceptions: "",
+          typical_scenes: "",
+          misreading: "",
+          narrative_value: ""
+        },
+        evidence: [
+          {
+            id: "e1",
+            group_id: "direct",
+            entity_id: "tide-oracle",
+            entity_kind: "character",
+            note: "",
+            extra_evidence_key: true
+          }
+        ],
+        review: {
+          status: "draft",
+          progress: 0,
+          issue_count: 0,
+          extra_review_key: true
+        },
+        llm_workspace: {
+          structure_suggestions: [],
+          essay_suggestions: [],
+          evidence_suggestions: [],
+          extra_workspace_key: true
+        },
+        updated_at: "2026-04-09T00:00:00.000Z",
+        extra_top_level_key: true
+      })
+    ).toThrow();
+  });
+
+  it("rejects legacy or unknown dimension ids in the active layered contract", () => {
+    expect(() =>
+      dimensionRecordSchema.parse({
+        dimension_id: "myth",
+        title: "起源母题",
+        summary: "",
+        structure: {
+          thesis: "",
+          current_conclusion: "",
+          preconditions: [],
+          carriers: [],
+          main_tensions: [],
+          failure_effects: [],
+          affects: [],
+          depends_on: [],
+          open_points: []
+        },
+        essay: {
+          definition: "",
+          operation: "",
+          exceptions: "",
+          typical_scenes: "",
+          misreading: "",
+          narrative_value: ""
+        },
+        evidence: [],
+        review: {
+          status: "draft",
+          progress: 0,
+          issue_count: 0
+        },
+        llm_workspace: {
+          structure_suggestions: [],
+          essay_suggestions: [],
+          evidence_suggestions: []
+        },
+        updated_at: "2026-04-09T00:00:00.000Z"
+      })
+    ).toThrow();
+
+    expect(() =>
+      dimensionRecordSchema.parse({
+        dimension_id: "origin-myth",
+        title: "起源母题",
+        summary: "",
+        structure: {
+          thesis: "",
+          current_conclusion: "",
+          preconditions: [],
+          carriers: [],
+          main_tensions: [],
+          failure_effects: [],
+          affects: ["unknown-dimension"],
+          depends_on: ["myth"],
+          open_points: []
+        },
+        essay: {
+          definition: "",
+          operation: "",
+          exceptions: "",
+          typical_scenes: "",
+          misreading: "",
+          narrative_value: ""
+        },
+        evidence: [],
+        review: {
+          status: "draft",
+          progress: 0,
+          issue_count: 0
+        },
+        llm_workspace: {
+          structure_suggestions: [],
+          essay_suggestions: [],
+          evidence_suggestions: []
+        },
+        updated_at: "2026-04-09T00:00:00.000Z"
+      })
+    ).toThrow();
+  });
+
+  it("resolves dimension templates by canonical id, legacy id, and unknown id", () => {
+    expect(getDimensionTemplate("identity-friction")?.id).toBe("identity-friction");
+    expect(getDimensionTemplate("class-friction")?.id).toBe("identity-friction");
+    expect(getDimensionTemplate("not-a-dimension")).toBeUndefined();
+    expect(getDimensionTemplate("toString")).toBeUndefined();
+  });
+
+  it("rejects non-shared evidence entity kinds in layered evidence rows", () => {
+    expect(() =>
+      dimensionRecordSchema.parse({
+        dimension_id: "origin-myth",
+        title: "起源母题",
+        summary: "",
+        structure: {
+          thesis: "",
+          current_conclusion: "",
+          preconditions: [],
+          carriers: [],
+          main_tensions: [],
+          failure_effects: [],
+          affects: [],
+          depends_on: [],
+          open_points: []
+        },
+        essay: {
+          definition: "",
+          operation: "",
+          exceptions: "",
+          typical_scenes: "",
+          misreading: "",
+          narrative_value: ""
+        },
+        evidence: [
+          {
+            id: "e1",
+            group_id: "direct",
+            entity_id: "x",
+            entity_kind: "unknown-kind",
+            note: ""
+          }
+        ],
+        review: {
+          status: "draft",
+          progress: 0,
+          issue_count: 0
+        },
+        llm_workspace: {
+          structure_suggestions: [],
+          essay_suggestions: [],
+          evidence_suggestions: []
+        },
+        updated_at: "2026-04-09T00:00:00.000Z"
+      })
+    ).toThrow();
+  });
+
+  it("rejects non-shared evidence entity kinds in suggestion workspace rows", () => {
+    expect(() =>
+      dimensionRecordSchema.parse({
+        dimension_id: "origin-myth",
+        title: "璧锋簮姣嶉",
+        summary: "",
+        structure: {
+          thesis: "",
+          current_conclusion: "",
+          preconditions: [],
+          carriers: [],
+          main_tensions: [],
+          failure_effects: [],
+          affects: [],
+          depends_on: [],
+          open_points: []
+        },
+        essay: {
+          definition: "",
+          operation: "",
+          exceptions: "",
+          typical_scenes: "",
+          misreading: "",
+          narrative_value: ""
+        },
+        evidence: [],
+        review: {
+          status: "draft",
+          progress: 0,
+          issue_count: 0
+        },
+        llm_workspace: {
+          structure_suggestions: [],
+          essay_suggestions: [],
+          evidence_suggestions: [
+            {
+              entity_id: "x",
+              entity_kind: "unknown-kind",
+              group_id: "direct",
+              reason: "bad kind"
+            }
+          ]
+        },
+        updated_at: "2026-04-09T00:00:00.000Z"
+      })
+    ).toThrow();
+  });
+
+  it("derives entity kind schema from shared evidence entity kind ids", () => {
+    expect(entityKindSchema.options).toBe(sharedDimensionEvidenceEntityKindIds);
+  });
+
   it("parses a first-class timeline entry", () => {
     const parsed = timelineEntrySchema.parse({
       id: "harbor-crackdown",
@@ -203,6 +712,57 @@ describe("domain schemas", () => {
     });
 
     expect(parsed.nodes).toHaveLength(2);
+  });
+
+  it("parses a pack graph document with normalized reference nodes", () => {
+    const parsed = packGraphDocumentSchema.parse({
+      id: "glass-harbor-act-one",
+      title: "Glass Harbor Act One",
+      status: "draft",
+      root_node_id: "root-1",
+      output_node_id: "output-1",
+      nodes: [
+        {
+          id: "root-1",
+          type: "dimension-root",
+          position: { x: 80, y: 120 },
+          ref_id: null,
+          ui: {
+            dimensions: {
+              myth: "active"
+            }
+          }
+        },
+        {
+          id: "character-1",
+          type: "reference-node",
+          position: { x: 260, y: 120 },
+          ref_id: "lin-warden",
+          ui: {
+            reference_kind: "character"
+          }
+        },
+        {
+          id: "output-1",
+          type: "pack-output",
+          position: { x: 860, y: 180 },
+          ref_id: null,
+          ui: {}
+        }
+      ],
+      edges: [],
+      viewport: { x: 0, y: 0, zoom: 1 },
+      updated_at: "2026-04-09T00:00:00.000Z"
+    });
+
+    expect(parsed.nodes[1]).toEqual(
+      expect.objectContaining({
+        type: "reference-node",
+        ui: expect.objectContaining({
+          reference_kind: "character"
+        })
+      })
+    );
   });
 
   it("parses a normalized story pack execution input", () => {
