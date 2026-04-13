@@ -38,7 +38,7 @@ export function CharacterProfileEditor({
   skillOptions: CharacterSkillRecord[];
   itemCards: WorldCardRecord[];
   worldId: string;
-  api: Pick<ApiClient, "uploadAsset" | "generateImage">;
+  api: Pick<ApiClient, "uploadAsset" | "generateImage" | "generateImagePrompt">;
   onChange(character: CharacterProfileRecord): void;
   onSave(character: CharacterProfileRecord): Promise<void>;
 }) {
