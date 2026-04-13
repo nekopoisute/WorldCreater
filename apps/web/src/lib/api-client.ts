@@ -1,3 +1,9 @@
+import type {
+  DimensionRecord,
+  DimensionReview,
+  DimensionSuggestionWorkspace
+} from "@world/domain";
+
 export type WorldSummary = {
   id: string;
   title: string;
@@ -11,6 +17,8 @@ export type AppSettingsInput = {
   model: string;
   apiKey: string;
   preset: "custom" | "crazyrouter";
+  comfyui_url: string;
+  image_model: string;
 };
 
 export type AppSettingsRecord = AppSettingsInput & {
@@ -34,6 +42,7 @@ export type WorldCardRecord = {
   type: string;
   title: string;
   summary: string;
+  image_url?: string;
   tags: string[];
   status: "draft" | "stable" | "conflicted";
   fields: Record<string, unknown>;
@@ -45,12 +54,28 @@ export type WorldCardRecord = {
   };
 };
 
-export type DimensionNoteRecord = {
-  dimension_id: string;
+export type DimensionRecordRecord = Omit<DimensionRecord, "updated_at"> & {
+  updated_at?: string;
+};
+
+export type DimensionRecordSaveInput = Omit<
+  DimensionRecordRecord,
+  "updated_at" | "dimension_id" | "review"
+> & {
+  review?: DimensionReview;
+  llm_workspace: DimensionSuggestionWorkspace;
+};
+
+export type DimensionSuggestionResult = Pick<
+  DimensionSuggestionWorkspace,
+  "structure_suggestions" | "essay_suggestions" | "evidence_suggestions"
+>;
+
+export type TimelineEntryRecord = {
+  id: string;
   title: string;
   summary: string;
-  linked_card_ids: string[];
-  unresolved_questions: string[];
+  order: number;
   updated_at?: string;
 };
 
@@ -164,6 +189,12 @@ export type CharacterProfileRecord = {
     value: number;
     description: string;
   }>;
+  image_url?: string;
+  inventory: Array<{
+    item_id: string;
+    quantity: number;
+    note: string;
+  }>;
   created_at: string;
   updated_at: string;
 };
@@ -190,9 +221,61 @@ export type DeleteEntityResult = {
   cleaned_skill_rows: number;
 };
 
+export type PackGraphNodeRecord = {
+  id: string;
+  type:
+    | "dimension-root"
+    | "reference-node"
+    | "character-ref"
+    | "region-ref"
+    | "timeline-ref"
+    | "event-ref"
+    | "faction-ref"
+    | "pack-output"
+    | "ai-skill-ref";
+  position: {
+    x: number;
+    y: number;
+  };
+  ref_id: string | null;
+  ui: Record<string, unknown>;
+};
+
+export type PackGraphReferenceKind =
+  | "character"
+  | "region"
+  | "timeline"
+  | "event"
+  | "faction"
+  | "ai-skill";
+
+export type PackGraphEdgeRecord = {
+  id: string;
+  from: string;
+  to: string;
+  kind: string;
+  validation_state: "valid" | "warning" | "ignored";
+};
+
+export type PackGraphRecord = {
+  id: string;
+  title: string;
+  status: "draft" | "ready" | "archived";
+  root_node_id: string;
+  output_node_id: string;
+  nodes: PackGraphNodeRecord[];
+  edges: PackGraphEdgeRecord[];
+  viewport: {
+    x: number;
+    y: number;
+    zoom: number;
+  };
+  updated_at?: string;
+};
+
 export type GenerationTaskRecord = {
   id: string;
-  scope: "card" | "pack";
+  scope: "card" | "pack" | "pack-graph";
   target_id: string;
   skill_id: string;
   status: "queued" | "running" | "completed" | "failed";
@@ -206,6 +289,13 @@ export type RunSkillInput = {
   scope: "card" | "pack";
   targetId: string;
   skillId: string;
+};
+
+export type RunPackGraphInput = {
+  worldId: string;
+  graphId: string;
+  outputNodeId: string;
+  aiSkillId: string;
 };
 
 export type WorldDashboardPayload = {
@@ -292,11 +382,13 @@ export type ApiClient = {
     summary: string;
     default_language: string;
   }): Promise<WorldSummary>;
+  deleteWorld(worldId: string): Promise<void>;
   getWorld(worldId: string): Promise<WorldSummary>;
   getWorldDashboard(worldId: string): Promise<WorldDashboardPayload>;
   listCards(worldId: string): Promise<WorldCardRecord[]>;
   getCard(worldId: string, cardId: string): Promise<WorldCardRecord>;
   saveCard(worldId: string, card: WorldCardRecord): Promise<void>;
+  deleteCard(worldId: string, cardId: string): Promise<void>;
   listPacks(worldId: string): Promise<CardPackRecord[]>;
   savePack(
     worldId: string,
@@ -316,6 +408,7 @@ export type ApiClient = {
   listAiSkills(worldId: string): Promise<AiSkillRecord[]>;
   getAiSkill(worldId: string, skillId: string): Promise<AiSkillRecord>;
   saveAiSkill(worldId: string, skill: Omit<AiSkillRecord, "updated_at">): Promise<AiSkillRecord>;
+  listCharacters(worldId: string): Promise<CharacterProfileRecord[]>;
   getCharacter(worldId: string, characterId: string): Promise<CharacterProfileRecord>;
   saveCharacter(worldId: string, character: CharacterProfileRecord): Promise<void>;
   listEntities(worldId: string): Promise<EntityIndexEntryRecord[]>;
@@ -325,12 +418,45 @@ export type ApiClient = {
     entityId: string
   ): Promise<DeleteEntityResult>;
   listGenerations(worldId: string): Promise<GenerationTaskRecord[]>;
-  listDimensions(worldId: string): Promise<DimensionNoteRecord[]>;
+  listDimensions(worldId: string): Promise<DimensionRecordRecord[]>;
   saveDimension(
     worldId: string,
     dimensionId: string,
-    note: Omit<DimensionNoteRecord, "updated_at" | "dimension_id">
-  ): Promise<DimensionNoteRecord>;
+    note: DimensionRecordSaveInput
+  ): Promise<DimensionRecordRecord>;
+  suggestDimensionStructure(
+    worldId: string,
+    dimensionId: string,
+    fieldId: string,
+    prompt?: string
+  ): Promise<DimensionSuggestionResult>;
+  suggestDimensionEssay(
+    worldId: string,
+    dimensionId: string,
+    sectionId: string,
+    prompt?: string
+  ): Promise<DimensionSuggestionResult>;
+  suggestDimensionEvidence(
+    worldId: string,
+    dimensionId: string,
+    prompt?: string
+  ): Promise<DimensionSuggestionResult>;
+  suggestDimensionSection(
+    worldId: string,
+    dimensionId: string,
+    sectionId: string,
+    prompt?: string
+  ): Promise<DimensionSuggestionResult>;
+  listTimelines(worldId: string): Promise<TimelineEntryRecord[]>;
+  saveTimeline(
+    worldId: string,
+    timeline: Omit<TimelineEntryRecord, "updated_at">
+  ): Promise<TimelineEntryRecord>;
+  listPackGraphs(worldId: string): Promise<PackGraphRecord[]>;
+  savePackGraph(
+    worldId: string,
+    graph: Omit<PackGraphRecord, "updated_at">
+  ): Promise<PackGraphRecord>;
   listProjects(): Promise<ProjectSummary[]>;
   createProject(input: {
     title: string;
@@ -347,6 +473,13 @@ export type ApiClient = {
   completeModule(projectId: string, moduleId: string): Promise<AiSuggestionResult>;
   deriveModule(projectId: string, moduleId: string): Promise<AiSuggestionResult>;
   runSkill(input: RunSkillInput): Promise<GenerationTaskRecord>;
+  runPackGraph(input: RunPackGraphInput): Promise<GenerationTaskRecord>;
+  uploadAsset(worldId: string, file: File): Promise<{ url: string }>;
+  generateImage(
+    worldId: string,
+    input: { prompt: string; negative_prompt?: string; provider: "comfyui" | "openai-images" }
+  ): Promise<{ url: string }>;
+  generateImagePrompt(worldId: string, cardId: string): Promise<{ prompt: string }>;
 };
 
 async function readJson<T>(response: Response): Promise<T> {
@@ -383,6 +516,13 @@ export function createApiClient(baseUrl = "http://127.0.0.1:3001"): ApiClient {
 
       return readJson<WorldSummary>(response);
     },
+    async deleteWorld(worldId) {
+      const response = await fetch(`${baseUrl}/api/worlds/${worldId}`, {
+        method: "DELETE"
+      });
+
+      await readJson<{ deleted_id: string }>(response);
+    },
     async getWorld(worldId) {
       const response = await fetch(`${baseUrl}/api/worlds/${worldId}`);
       return readJson<WorldSummary>(response);
@@ -409,6 +549,13 @@ export function createApiClient(baseUrl = "http://127.0.0.1:3001"): ApiClient {
       });
 
       await readJson<WorldCardRecord>(response);
+    },
+    async deleteCard(worldId, cardId) {
+      const response = await fetch(`${baseUrl}/api/worlds/${worldId}/cards/${cardId}`, {
+        method: "DELETE"
+      });
+
+      await readJson<{ deleted_id: string; deleted_type: string }>(response);
     },
     async listPacks(worldId) {
       const response = await fetch(`${baseUrl}/api/worlds/${worldId}/packs`);
@@ -493,9 +640,12 @@ export function createApiClient(baseUrl = "http://127.0.0.1:3001"): ApiClient {
 
       return readJson<AiSkillRecord>(response);
     },
-    async getCharacter(worldId, characterId) {
+    async listCharacters(worldId) {
       const response = await fetch(`${baseUrl}/api/worlds/${worldId}/characters`);
-      const characters = await readJson<CharacterProfileRecord[]>(response);
+      return readJson<CharacterProfileRecord[]>(response);
+    },
+    async getCharacter(worldId, characterId) {
+      const characters = await this.listCharacters(worldId);
       const character = characters.find((entry) => entry.id === characterId);
 
       if (character) {
@@ -598,7 +748,7 @@ export function createApiClient(baseUrl = "http://127.0.0.1:3001"): ApiClient {
     },
     async listDimensions(worldId) {
       const response = await fetch(`${baseUrl}/api/worlds/${worldId}/dimensions`);
-      return readJson<DimensionNoteRecord[]>(response);
+      return readJson<DimensionRecordRecord[]>(response);
     },
     async saveDimension(worldId, dimensionId, note) {
       const response = await fetch(`${baseUrl}/api/worlds/${worldId}/dimensions/${dimensionId}`, {
@@ -609,7 +759,108 @@ export function createApiClient(baseUrl = "http://127.0.0.1:3001"): ApiClient {
         body: JSON.stringify(note)
       });
 
-      return readJson<DimensionNoteRecord>(response);
+      return readJson<DimensionRecordRecord>(response);
+    },
+    async suggestDimensionStructure(worldId, dimensionId, fieldId, prompt = "") {
+      const response = await fetch(
+        `${baseUrl}/api/worlds/${worldId}/dimensions/${dimensionId}/ai/structure/${fieldId}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            dimension_id: dimensionId,
+            prompt
+          })
+        }
+      );
+
+      return readJson<DimensionSuggestionResult>(response);
+    },
+    async suggestDimensionEssay(worldId, dimensionId, sectionId, prompt = "") {
+      const response = await fetch(
+        `${baseUrl}/api/worlds/${worldId}/dimensions/${dimensionId}/ai/essay/${sectionId}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            dimension_id: dimensionId,
+            prompt
+          })
+        }
+      );
+
+      return readJson<DimensionSuggestionResult>(response);
+    },
+    async suggestDimensionEvidence(worldId, dimensionId, prompt = "") {
+      const response = await fetch(
+        `${baseUrl}/api/worlds/${worldId}/dimensions/${dimensionId}/ai/evidence`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            dimension_id: dimensionId,
+            prompt
+          })
+        }
+      );
+
+      return readJson<DimensionSuggestionResult>(response);
+    },
+    async suggestDimensionSection(worldId, dimensionId, sectionId, prompt = "") {
+      const response = await fetch(
+        `${baseUrl}/api/worlds/${worldId}/dimensions/${dimensionId}/ai/section/${sectionId}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            dimension_id: dimensionId,
+            prompt
+          })
+        }
+      );
+
+      return readJson<DimensionSuggestionResult>(response);
+    },
+    async listTimelines(worldId) {
+      const response = await fetch(`${baseUrl}/api/worlds/${worldId}/timelines`);
+      return readJson<TimelineEntryRecord[]>(response);
+    },
+    async saveTimeline(worldId, timeline) {
+      const response = await fetch(
+        `${baseUrl}/api/worlds/${worldId}/timelines/${timeline.id}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(timeline)
+        }
+      );
+
+      return readJson<TimelineEntryRecord>(response);
+    },
+    async listPackGraphs(worldId) {
+      const response = await fetch(`${baseUrl}/api/worlds/${worldId}/pack-graphs`);
+      return readJson<PackGraphRecord[]>(response);
+    },
+    async savePackGraph(worldId, graph) {
+      const response = await fetch(`${baseUrl}/api/worlds/${worldId}/pack-graphs/${graph.id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(graph)
+      });
+
+      return readJson<PackGraphRecord>(response);
     },
     async listProjects() {
       const response = await fetch(`${baseUrl}/api/projects`);
@@ -706,6 +957,51 @@ export function createApiClient(baseUrl = "http://127.0.0.1:3001"): ApiClient {
       });
 
       return readJson<GenerationTaskRecord>(response);
+    },
+    async runPackGraph(input) {
+      const response = await fetch(
+        `${baseUrl}/api/worlds/${input.worldId}/pack-graphs/${input.graphId}/execute`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            output_node_id: input.outputNodeId,
+            ai_skill_id: input.aiSkillId
+          })
+        }
+      );
+
+      return readJson<GenerationTaskRecord>(response);
+    },
+    async uploadAsset(worldId, file) {
+      const form = new FormData();
+      form.append("file", file);
+
+      const response = await fetch(`${baseUrl}/api/worlds/${worldId}/assets/upload`, {
+        method: "POST",
+        body: form
+      });
+
+      return readJson<{ url: string }>(response);
+    },
+    async generateImage(worldId, input) {
+      const response = await fetch(`${baseUrl}/api/worlds/${worldId}/images/generate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input)
+      });
+
+      return readJson<{ url: string }>(response);
+    },
+    async generateImagePrompt(worldId, cardId) {
+      const response = await fetch(
+        `${baseUrl}/api/worlds/${worldId}/cards/${cardId}/generate-image-prompt`,
+        { method: "POST" }
+      );
+
+      return readJson<{ prompt: string }>(response);
     }
   };
 }
@@ -798,6 +1094,8 @@ function mapLegacyCharacterCard(card: WorldCardRecord): CharacterProfileRecord {
       mp_max: 0
     },
     skills: [],
+    image_url: undefined,
+    inventory: [],
     created_at: createdAt,
     updated_at: updatedAt
   };
