@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, extname } from "node:path";
 import { randomUUID } from "node:crypto";
 import { pipeline } from "node:stream/promises";
-import { getWorld, loadSettings } from "@world/server";
+import { getWorld, listCards, loadSettings } from "@world/server";
 import type { FastifyInstance } from "fastify";
 import type { AppConfig } from "../config";
 
@@ -283,6 +283,99 @@ export function registerImageRoutes(app: FastifyInstance, config: AppConfig): vo
       }
 
       return reply.code(400).send({ message: `Unknown provider: ${provider}` });
+    }
+  );
+
+  // Generate image prompt via LLM
+  app.post<{ Params: { worldId: string; cardId: string } }>(
+    "/api/worlds/:worldId/cards/:cardId/generate-image-prompt",
+    async (request, reply) => {
+      const world = await getWorld(config.data_root, request.params.worldId);
+
+      if (!world) {
+        return reply.code(404).send({ message: "World not found." });
+      }
+
+      const settings = await loadSettings(config.data_root);
+
+      if (!settings) {
+        return reply.code(400).send({ message: "Configure AI provider settings first." });
+      }
+
+      const cards = await listCards(world.root_dir);
+      const card = cards.find((c) => c.id === request.params.cardId);
+
+      if (!card) {
+        return reply.code(404).send({ message: "Card not found." });
+      }
+
+      const fieldLines = Object.entries(card.fields)
+        .flatMap(([key, val]) => {
+          if (typeof val === "string" && val.trim()) return [`${key}: ${val.trim()}`];
+          if (typeof val === "object" && val !== null) {
+            return Object.entries(val as Record<string, unknown>)
+              .filter(([, v]) => typeof v === "string" && (v as string).trim())
+              .map(([k, v]) => `${k}: ${(v as string).trim()}`);
+          }
+          return [];
+        })
+        .slice(0, 8);
+
+      const cardDescription = [
+        `类型: ${card.type}`,
+        `名称: ${card.title}`,
+        card.summary ? `简介: ${card.summary}` : null,
+        card.tags.length ? `标签: ${card.tags.join(", ")}` : null,
+        ...fieldLines
+      ]
+        .filter(Boolean)
+        .join("\n");
+
+      if (settings.provider === "fake") {
+        return reply.code(200).send({
+          prompt: `${card.title}, ${card.type}, ${card.summary || "fantasy character"}, detailed illustration, high quality`
+        });
+      }
+
+      const baseUrl = settings.baseUrl.replace(/\/$/, "");
+      const llmResponse = await fetch(`${baseUrl}/chat/completions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${settings.apiKey}`
+        },
+        body: JSON.stringify({
+          model: settings.model,
+          messages: [
+            {
+              role: "system",
+              content:
+                "你是一个图像生成提示词专家。根据以下世界观卡片信息，生成一段简洁的英文图像生成提示词（适合 Stable Diffusion 或 DALL-E），描述该卡片最具代表性的视觉形象。只输出提示词本身，不要解释。"
+            },
+            {
+              role: "user",
+              content: cardDescription
+            }
+          ]
+        })
+      });
+
+      if (!llmResponse.ok) {
+        const text = await llmResponse.text();
+        return reply.code(502).send({ message: `LLM error: ${text}` });
+      }
+
+      const llmResult = (await llmResponse.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+
+      const prompt = llmResult.choices?.[0]?.message?.content?.trim() ?? "";
+
+      if (!prompt) {
+        return reply.code(502).send({ message: "LLM returned empty prompt." });
+      }
+
+      return reply.code(200).send({ prompt });
     }
   );
 }

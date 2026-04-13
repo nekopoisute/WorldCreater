@@ -2038,4 +2038,62 @@ describe("api app", () => {
 
     await app.close();
   });
+
+  it("POST /api/worlds/:worldId/cards/:cardId/generate-image-prompt returns a prompt string", async () => {
+    const dataRoot = await mkdtemp(join(tmpdir(), "world-api-"));
+    tempDirs.push(dataRoot);
+    const config: AppConfig = { data_root: dataRoot };
+    const app = buildApp(config);
+
+    await app.inject({
+      method: "POST",
+      url: "/api/worlds",
+      payload: {
+        title: "Ember Reach",
+        summary: "A volcanic frontier",
+        default_language: "zh-CN"
+      }
+    });
+
+    await app.inject({
+      method: "PUT",
+      url: "/api/worlds/ember-reach/cards/char-ashwalker",
+      payload: {
+        id: "char-ashwalker",
+        type: "character",
+        title: "Ashwalker",
+        summary: "A wanderer who walks through volcanic ash fields.",
+        tags: ["wanderer", "volcanic"],
+        status: "draft",
+        fields: {},
+        references: [],
+        source: { kind: "user", created_at: "2026-04-13T00:00:00.000Z" }
+      }
+    });
+
+    await app.inject({
+      method: "PUT",
+      url: "/api/settings",
+      payload: {
+        provider: "fake",
+        baseUrl: "https://fake.local/v1",
+        model: "fake-model",
+        apiKey: "fake-key",
+        preset: "custom"
+      }
+    });
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/worlds/ember-reach/cards/char-ashwalker/generate-image-prompt"
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = response.json() as { prompt: string };
+    expect(typeof body.prompt).toBe("string");
+    expect(body.prompt.length).toBeGreaterThan(0);
+    expect(body.prompt).toContain("Ashwalker");
+
+    await app.close();
+  });
 });
