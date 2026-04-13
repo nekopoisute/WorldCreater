@@ -19,6 +19,8 @@ export type AppSettingsInput = {
   preset: "custom" | "crazyrouter";
   comfyui_url: string;
   image_model: string;
+  image_base_url?: string;
+  image_api_key?: string;
 };
 
 export type AppSettingsRecord = AppSettingsInput & {
