@@ -37,6 +37,7 @@ describe("project-service persistence", () => {
     expect(manifest.title).toBe("Storm Court");
 
     const expectedDirs = [
+      "modules/characters",
       "modules/rules",
       "modules/geography",
       "modules/civilizations",
@@ -90,6 +91,45 @@ describe("project-service persistence", () => {
       updated_at: string;
     };
     expect(moduleFile.type).toBe("rule");
+    expect(saved.updated_at).toEqual(moduleFile.updated_at);
+  });
+
+  it("saveModule stores character modules in the character directory", async () => {
+    const dataRoot = await mkdtemp(join(tmpdir(), "world-server-"));
+    tempDirs.push(dataRoot);
+
+    const project = await createProject(dataRoot, {
+      title: "Archive",
+      summary: "",
+      default_language: "en-US"
+    });
+
+    const saved = await saveModule(project.root_dir, {
+      id: "character-lin",
+      type: "character",
+      title: "Lin",
+      summary: "Harbor investigator.",
+      parent_id: null,
+      tags: ["lead"],
+      references: [],
+      constraints: [],
+      status: "draft",
+      content: "Lin keeps the port's ledgers and secrets.",
+      source: {
+        kind: "user",
+        created_at: "2026-04-05T00:00:00.000Z"
+      }
+    });
+
+    const modulePath = getModulePath(project.root_dir, "character", saved.id);
+    expect(modulePath).toBe(join(project.root_dir, "modules", "characters", "character-lin.json"));
+
+    const moduleRaw = await readFile(modulePath, "utf-8");
+    const moduleFile = JSON.parse(moduleRaw) as {
+      type: string;
+      updated_at: string;
+    };
+    expect(moduleFile.type).toBe("character");
     expect(saved.updated_at).toEqual(moduleFile.updated_at);
   });
 

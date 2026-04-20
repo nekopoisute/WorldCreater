@@ -1,5 +1,8 @@
 import type {
   AiSuggestionResult,
+  DimensionCoWritingInput,
+  DimensionSectionGenerationInput,
+  DimensionSuggestionResult,
   ProviderAdapter,
   ProjectReviewInput,
   ProviderInput,
@@ -19,6 +22,14 @@ export type ProviderRegistry = {
     provider: string,
     input: ProjectReviewInput
   ): Promise<ReviewResult>;
+  coWriteDimension(
+    provider: string,
+    input: DimensionCoWritingInput
+  ): Promise<DimensionSuggestionResult>;
+  generateDimensionSection(
+    provider: string,
+    input: DimensionSectionGenerationInput
+  ): Promise<DimensionSuggestionResult>;
 };
 
 export function createProviderRegistry(
@@ -43,6 +54,12 @@ export function createProviderRegistry(
     },
     reviewProject(provider, input) {
       return getProvider(provider).reviewProject(input);
+    },
+    coWriteDimension(provider, input) {
+      return getProvider(provider).coWriteDimension(input);
+    },
+    generateDimensionSection(provider, input) {
+      return getProvider(provider).generateDimensionSection(input);
     }
   };
 }

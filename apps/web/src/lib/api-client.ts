@@ -11,6 +11,126 @@ export type WorldSummary = {
   updated_at?: string;
 };
 
+export type WorldMapRecord = {
+  id: string;
+  world_id: string;
+  title: string;
+  seed: number;
+  style: "parchment" | "ink" | "painted";
+  viewport: {
+    width: number;
+    height: number;
+  };
+  landmasses: Array<{
+    id: string;
+    grid: {
+      origin_x: number;
+      origin_y: number;
+      cell_size: number;
+      width: number;
+      height: number;
+      cells: number[];
+    };
+    points?: Array<[number, number]>;
+  }>;
+  river_layer: {
+    stamps: Array<{
+      x: number;
+      y: number;
+      radius: number;
+      flow: number;
+      jitterSeed: number;
+    }>;
+  };
+  regions: Array<{
+    id: string;
+    polygon: Array<[number, number]>;
+    name?: string;
+    color?: string;
+    grid?: {
+      origin_x: number;
+      origin_y: number;
+      cell_size: number;
+      width: number;
+      height: number;
+      cells: number[];
+    };
+    card_id?: string;
+  }>;
+  markers: Array<{
+    id: string;
+    kind: "city" | "mountain" | "ruin" | "port" | "landmark";
+    x: number;
+    y: number;
+    name?: string;
+    card_id?: string;
+  }>;
+  settlements: Array<{
+    id: string;
+    kind: "city" | "town" | "village" | "port";
+    x: number;
+    y: number;
+    name?: string;
+    card_id?: string;
+  }>;
+  resources: Array<{
+    id: string;
+    kind: "mine" | "farm" | "forest" | "quarry" | "ruin" | "landmark";
+    x: number;
+    y: number;
+    name?: string;
+    card_id?: string;
+  }>;
+  labels: Array<{
+    id: string;
+    text: string;
+    x: number;
+    y: number;
+    target_id?: string;
+  }>;
+  assets: Array<{
+    id: string;
+    kind: string;
+    url: string;
+    x: number;
+    y: number;
+    scale: number;
+    card_id?: string;
+  }>;
+  updated_at?: string;
+};
+
+export type CreateWorldMapInput = {
+  title: string;
+  style?: WorldMapRecord["style"];
+  seed?: number;
+  viewport?: WorldMapRecord["viewport"];
+};
+
+export type SuggestMapNamesInput = {
+  target: "map" | "marker" | "settlement" | "resource" | "label";
+  count?: number;
+  marker_kind?: WorldMapRecord["markers"][number]["kind"];
+  context?: string;
+};
+
+export type SuggestMapNamesResult = {
+  names: string[];
+};
+
+export type GenerateMapFeaturesInput = {
+  feature: "mountains" | "cities";
+  count?: number;
+  context?: string;
+};
+
+export type GenerateMapFeaturesResult = {
+  markers: WorldMapRecord["markers"];
+  settlements: WorldMapRecord["settlements"];
+  resources: WorldMapRecord["resources"];
+  labels: WorldMapRecord["labels"];
+};
+
 export type AppSettingsInput = {
   provider: "fake" | "openai-compatible";
   baseUrl: string;
@@ -70,7 +190,10 @@ export type DimensionRecordSaveInput = Omit<
 
 export type DimensionSuggestionResult = Pick<
   DimensionSuggestionWorkspace,
-  "structure_suggestions" | "essay_suggestions" | "evidence_suggestions"
+  | "structure_suggestions"
+  | "essay_suggestions"
+  | "evidence_suggestions"
+  | "section_suggestions"
 >;
 
 export type TimelineEntryRecord = {
@@ -166,6 +289,7 @@ export type CharacterProfileRecord = {
   }>;
   attributes: {
     strength: number;
+    constitution: number;
     technique: number;
     intelligence: number;
     faith: number;
@@ -176,6 +300,82 @@ export type CharacterProfileRecord = {
     mental_state: string;
     disability_or_abnormality: string;
     current_situation: string;
+  };
+  knowledge_bindings: Array<{
+    card_id: string;
+    scope: "identity" | "worldview" | "common-sense" | "specialized";
+    label: string;
+    note: string;
+  }>;
+  grid_inventory: {
+    version: 1;
+    containers: Array<{
+      id: string;
+      title: string;
+      kind: "items" | "knowledge" | "mixed";
+      columns: number;
+      rows: number;
+      note: string;
+    }>;
+    entries: Array<{
+      id: string;
+      entry_type: "item" | "knowledge";
+      container_id: string;
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      title: string;
+      summary: string;
+      note: string;
+      tags: string[];
+      quantity: number;
+      knowledge_scope?: "identity" | "worldview" | "common-sense" | "specialized";
+      source:
+        | {
+            kind: "card";
+            card_id: string;
+          }
+        | {
+            kind: "entity";
+            entity_id: string;
+            entity_kind:
+              | "character"
+              | "region"
+              | "faction"
+              | "event"
+              | "rule"
+              | "character-skill"
+              | "ai-skill"
+              | "dimension"
+              | "dimension-section";
+          }
+        | {
+            kind: "profile";
+            profile_field:
+              | "basics.identity"
+              | "basics.race_or_type"
+              | "basics.origin_region_id"
+              | "background.history"
+              | "background.key_events"
+              | "background.trauma_or_turning_points"
+              | "background.current_position_origin"
+              | "personality.belief"
+              | "personality.core_desire"
+              | "personality.core_fear"
+              | "personality.weakness"
+              | "personality.core_conflict"
+              | "current_state.current_situation"
+              | "current_state.mental_state"
+              | "current_state.physical_state"
+              | "appearance.description"
+              | "appearance.outfit"
+              | "appearance.signature_items";
+          }
+        | {
+            kind: "text";
+          };
+    }>;
   };
   resources: {
     wealth: string;
@@ -201,6 +401,412 @@ export type CharacterProfileRecord = {
   updated_at: string;
 };
 
+export type CharacterRoleplayMessageRecord = {
+  id: string;
+  role: "user" | "assistant";
+  action: string;
+  speech: string;
+  created_at: string;
+};
+
+export type CharacterRoleplayTurnPartRecord = {
+  action: string;
+  speech: string;
+};
+
+export type CharacterDialogueReferenceRecord = {
+  entity_id: string;
+  kind: string;
+  name: string;
+  field: "title" | "scene" | "time_label" | "participants";
+};
+
+export type CharacterDialogueMetadataRecord = {
+  title: string;
+  scene: string;
+  time_label: string;
+  participants: string;
+  story_direction: string;
+  auto_turn_limit: number;
+  references: CharacterDialogueReferenceRecord[];
+};
+
+export type CharacterDialogueSummaryRecord = {
+  id: string;
+  character_id: string;
+  title: string;
+  scene: string;
+  time_label: string;
+  participants: string;
+  references: CharacterDialogueReferenceRecord[];
+  message_count: number;
+  last_preview: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type CharacterReactiveSessionStateRecord = {
+  version: 1;
+  updated_at: string;
+  turn_count: number;
+  last_outcome_gate: "pass" | "mixed" | "fail";
+  story_status: "ongoing" | "closing" | "ended";
+  auto_turn_budget: {
+    max_turns: number;
+    remaining_turns: number;
+    exhausted: boolean;
+  };
+  termination: {
+    should_stop: boolean;
+    kind: "none" | "budget" | "resolution" | "catastrophe" | "dead-end";
+    reason: string;
+    signals: string[];
+  };
+  pressure_memory: {
+    danger: number;
+    urgency: number;
+    hostility: number;
+    uncertainty: number;
+  };
+  scene_theses: string[];
+  carryovers: Array<{
+    id: string;
+    kind: "goal" | "tension" | "hook" | "force" | "note";
+    summary: string;
+    source: "audit" | "director" | "momentum" | "scene" | "carry-forward";
+    prominence: number;
+    related_atom_ids: string[];
+  }>;
+  chosen_director_beat?: {
+    id: string;
+    type: string;
+    summary: string;
+  };
+  chosen_momentum?: {
+    id: string;
+    type: string;
+    summary: string;
+  };
+};
+
+export type CharacterDialogueRecord = {
+  id: string;
+  character_id: string;
+  created_at: string;
+  updated_at: string;
+  metadata: CharacterDialogueMetadataRecord;
+  messages: CharacterRoleplayMessageRecord[];
+  reactive_state?: CharacterReactiveSessionStateRecord;
+};
+
+export type CharacterDialogueListOptions = {
+  limit?: number;
+  query?: string;
+};
+
+export type CharacterRoleplayMemoryRecord = {
+  id: string;
+  character_id: string;
+  session_id?: string;
+  kind: "persona" | "dialogue" | "diary";
+  source: string;
+  title: string;
+  text: string;
+  tags: string[];
+  created_at: string;
+  updated_at: string;
+};
+
+export type CharacterRoleplayReactiveTraceRecord = {
+  graph_summary: {
+    atom_count: number;
+    edge_count: number;
+    atoms_by_scope: Record<string, number>;
+    atoms_by_kind: Record<string, number>;
+  };
+  scene_state: {
+    scene_id: string;
+    world_id: string;
+    location_atom_ids: string[];
+    participant_ids: string[];
+    visible_atom_ids: string[];
+    active_goal_ids: string[];
+    active_tension_ids: string[];
+    recent_event_ids: string[];
+    turn_index: number;
+    pressure: {
+      danger: number;
+      urgency: number;
+      hostility: number;
+      uncertainty: number;
+    };
+  };
+  character_state?: {
+    character_id: string;
+    known_atom_ids: string[];
+    belief_atom_ids: string[];
+    active_goal_ids: string[];
+    active_fear_ids: string[];
+    relationship_bias: Record<string, number>;
+    curiosity: number;
+    aggression: number;
+    greed: number;
+    caution: number;
+  };
+  retrieval: {
+    query_text: string;
+    seed_hits: CharacterRoleplayReactiveHitRecord[];
+    objective_hits: CharacterRoleplayReactiveHitRecord[];
+    subjective_hits: CharacterRoleplayReactiveHitRecord[];
+    scene_hits: CharacterRoleplayReactiveHitRecord[];
+    affordance_hits: CharacterRoleplayReactiveHitRecord[];
+  };
+  chains: {
+    active_chains: CharacterRoleplayReactiveChainRecord[];
+    pruned_chain_ids: string[];
+    selected_chain_ids: string[];
+  };
+  audit: {
+    candidate: string;
+    judgment_vector: Record<string, number>;
+    hard_constraints: string[];
+    soft_pressures: string[];
+    consequence_preview: string[];
+    opposed_checks: Array<{
+      actor: string;
+      target: string;
+      axis: string;
+      actor_score_hint: number;
+      target_score_hint: number;
+    }>;
+    outcome_gate: "pass" | "mixed" | "fail";
+  };
+  director: {
+    scene_thesis: string;
+    active_forces: string[];
+    latent_hooks: string[];
+    candidate_beats: Array<{
+      id: string;
+      type:
+        | "probe"
+        | "countermove"
+        | "expedition"
+        | "reveal"
+        | "social-shift"
+        | "cooldown"
+        | "pressure"
+        | "resolution"
+        | "catastrophe";
+      summary: string;
+      grounded_in_atoms: string[];
+      groundedness: number;
+      novelty: number;
+      tension_delta: number;
+      terminal: boolean;
+    }>;
+    chosen_beat_id?: string;
+    chosen_reason: string;
+    story_status: "ongoing" | "closing" | "ended";
+    should_auto_continue: boolean;
+    termination_signals: string[];
+  };
+  momentum: {
+    candidates: Array<{
+      id: string;
+      type: string;
+      summary: string;
+      based_on_atoms: string[];
+      based_on_chains: string[];
+      narrative_push: number;
+      plausibility: number;
+      risk: number;
+    }>;
+    chosen_candidate_id?: string;
+    chosen_reason: string;
+  };
+  session_state_before?: CharacterReactiveSessionStateRecord;
+  session_state_after?: CharacterReactiveSessionStateRecord;
+};
+
+export type CharacterRoleplayReactiveHitRecord = {
+  atom_id: string;
+  title: string;
+  scope: "objective" | "subjective" | "scene" | "narrative";
+  kind:
+    | "entity"
+    | "fact"
+    | "event"
+    | "rule"
+    | "affordance"
+    | "belief"
+    | "goal"
+    | "tension"
+    | "state";
+  score: number;
+  reasons: string[];
+};
+
+export type CharacterRoleplayReactiveChainRecord = {
+  id: string;
+  mode: "objective" | "subjective" | "narrative" | "hybrid";
+  alive: boolean;
+  cumulative_score: number;
+  nodes: Array<{
+    atom_id: string;
+    title: string;
+    scope: "objective" | "subjective" | "scene" | "narrative";
+    kind:
+      | "entity"
+      | "fact"
+      | "event"
+      | "rule"
+      | "affordance"
+      | "belief"
+      | "goal"
+      | "tension"
+      | "state";
+    source: "seed" | "dense" | "graph" | "affordance" | "narrative";
+    local_score: number;
+    cumulative_score: number;
+    novelty: number;
+    scene_fit: number;
+    character_fit: number;
+    dramatic_value: number;
+  }>;
+};
+
+export type CharacterRoleplayDebugRecord = {
+  provider: string;
+  model: string;
+  memory_query: {
+    text: string;
+    tags: string[];
+    session_id?: string;
+    limit: number;
+  };
+  tool_policy: {
+    query: string;
+    focus_tags: string[];
+    active_groups: Array<
+      "capability" | "environment" | "social" | "normative" | "identity" | "adjudication"
+    >;
+    decisions: Array<{
+      tool_name:
+        | "character-attributes"
+        | "character-skills"
+        | "location-knowledge"
+        | "faction-knowledge"
+        | "world-rules"
+        | "identity-knowledge"
+        | "common-sense-knowledge"
+        | "relationship-judgment"
+        | "reaction-evaluation";
+      group:
+        | "capability"
+        | "environment"
+        | "social"
+        | "normative"
+        | "identity"
+        | "adjudication";
+      priority: number;
+      allowed: boolean;
+      score: number;
+      reasons: string[];
+    }>;
+  };
+  judgment_calls: Array<{
+    tool_name:
+      | "character-attributes"
+      | "character-skills"
+      | "location-knowledge"
+      | "faction-knowledge"
+      | "world-rules"
+      | "identity-knowledge"
+      | "common-sense-knowledge"
+      | "relationship-judgment"
+      | "reaction-evaluation";
+    status: "executed" | "skipped";
+    reason: string;
+    query: string;
+    inputs: {
+      tags: string[];
+      entity_ids: string[];
+      attribute_ids: string[];
+      skill_ids: string[];
+    };
+    outputs: Array<{
+      label: string;
+      source: string;
+      text: string;
+      score: number;
+      tags: string[];
+      aggregate_score?: number;
+      outcome?: "pass" | "mixed" | "fail";
+      aspect_scores: Record<string, number>;
+    }>;
+  }>;
+  memory_hits: Array<{
+    memory: CharacterRoleplayMemoryRecord;
+    score: number;
+    reasons: string[];
+  }>;
+  context_blocks: Array<{
+    label: string;
+    source: string;
+    text: string;
+  }>;
+  system_prompt: string;
+  recall_trace?: {
+    signal: {
+      logic_depth: number;
+      resonance: number;
+      ambiguity: number;
+      worldview: "factual" | "emotional" | "social" | "action" | "mixed";
+    };
+    plan: {
+      core_tags: string[];
+      expanded_tags: string[];
+      segments: Array<{
+        id: string;
+        text: string;
+        tokens: string[];
+        layer: "core" | "residual";
+      }>;
+      stages: Array<"surface" | "residual" | "association" | "rerank">;
+    };
+    stages: Array<{
+      stage: "surface" | "residual" | "association" | "rerank";
+      hits: Array<{
+        memory: CharacterRoleplayMemoryRecord;
+        score: number;
+        reasons: string[];
+        stage?: "surface" | "residual" | "association" | "rerank";
+        matched_terms: string[];
+      }>;
+    }>;
+  };
+  reactive_trace?: CharacterRoleplayReactiveTraceRecord;
+};
+
+export type CharacterRoleplayInput = {
+  action?: string;
+  speech?: string;
+  session_id?: string;
+  character_snapshot?: CharacterProfileRecord;
+};
+
+export type CharacterDialogueCreateInput = {
+  metadata?: Partial<CharacterDialogueMetadataRecord>;
+};
+
+export type CharacterRoleplayResult = {
+  session_id: string;
+  reply: CharacterRoleplayTurnPartRecord;
+  messages: CharacterRoleplayMessageRecord[];
+  reactive_state?: CharacterReactiveSessionStateRecord;
+  debug: CharacterRoleplayDebugRecord;
+};
+
 export type EntityIndexEntryRecord = {
   id: string;
   kind:
@@ -214,6 +820,7 @@ export type EntityIndexEntryRecord = {
   name: string;
   summary: string;
   status?: "draft" | "stable" | "conflicted";
+  image_url?: string;
 };
 
 export type DeleteEntityResult = {
@@ -387,6 +994,24 @@ export type ApiClient = {
   deleteWorld(worldId: string): Promise<void>;
   getWorld(worldId: string): Promise<WorldSummary>;
   getWorldDashboard(worldId: string): Promise<WorldDashboardPayload>;
+  listMaps(worldId: string): Promise<WorldMapRecord[]>;
+  createMap(worldId: string, input: CreateWorldMapInput): Promise<WorldMapRecord>;
+  getMap(worldId: string, mapId: string): Promise<WorldMapRecord>;
+  saveMap(
+    worldId: string,
+    map: Omit<WorldMapRecord, "updated_at" | "world_id">
+  ): Promise<WorldMapRecord>;
+  deleteMap(worldId: string, mapId: string): Promise<void>;
+  suggestMapNames(
+    worldId: string,
+    mapId: string,
+    input: SuggestMapNamesInput
+  ): Promise<SuggestMapNamesResult>;
+  generateMapFeatures(
+    worldId: string,
+    mapId: string,
+    input: GenerateMapFeaturesInput
+  ): Promise<GenerateMapFeaturesResult>;
   listCards(worldId: string): Promise<WorldCardRecord[]>;
   getCard(worldId: string, cardId: string): Promise<WorldCardRecord>;
   saveCard(worldId: string, card: WorldCardRecord): Promise<void>;
@@ -412,7 +1037,32 @@ export type ApiClient = {
   saveAiSkill(worldId: string, skill: Omit<AiSkillRecord, "updated_at">): Promise<AiSkillRecord>;
   listCharacters(worldId: string): Promise<CharacterProfileRecord[]>;
   getCharacter(worldId: string, characterId: string): Promise<CharacterProfileRecord>;
-  saveCharacter(worldId: string, character: CharacterProfileRecord): Promise<void>;
+  saveCharacter(worldId: string, character: CharacterProfileRecord): Promise<CharacterProfileRecord>;
+  listCharacterDialogues(
+    worldId: string,
+    characterId: string,
+    options?: CharacterDialogueListOptions
+  ): Promise<CharacterDialogueSummaryRecord[]>;
+  getCharacterDialogue(
+    worldId: string,
+    characterId: string,
+    dialogueId: string
+  ): Promise<CharacterDialogueRecord>;
+  createCharacterDialogue(
+    worldId: string,
+    characterId: string,
+    input: CharacterDialogueCreateInput
+  ): Promise<CharacterDialogueRecord>;
+  deleteCharacterDialogue(
+    worldId: string,
+    characterId: string,
+    dialogueId: string
+  ): Promise<void>;
+  roleplayWithCharacter(
+    worldId: string,
+    characterId: string,
+    input: CharacterRoleplayInput
+  ): Promise<CharacterRoleplayResult>;
   listEntities(worldId: string): Promise<EntityIndexEntryRecord[]>;
   deleteEntity(
     worldId: string,
@@ -481,7 +1131,11 @@ export type ApiClient = {
     worldId: string,
     input: { prompt: string; negative_prompt?: string; provider: "comfyui" | "openai-images" }
   ): Promise<{ url: string }>;
-  generateImagePrompt(worldId: string, cardId: string): Promise<{ prompt: string }>;
+  generateImagePrompt(
+    worldId: string,
+    entityId: string,
+    entityKind?: "card" | "character"
+  ): Promise<{ prompt: string }>;
 };
 
 async function readJson<T>(response: Response): Promise<T> {
@@ -533,13 +1187,78 @@ export function createApiClient(baseUrl = "http://127.0.0.1:3001"): ApiClient {
       const response = await fetch(`${baseUrl}/api/worlds/${worldId}/dashboard`);
       return readJson<WorldDashboardPayload>(response);
     },
+    async listMaps(worldId) {
+      const response = await fetch(`${baseUrl}/api/worlds/${worldId}/maps`);
+      return readJson<WorldMapRecord[]>(response);
+    },
+    async createMap(worldId, input) {
+      const response = await fetch(`${baseUrl}/api/worlds/${worldId}/maps`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(input)
+      });
+
+      return readJson<WorldMapRecord>(response);
+    },
+    async getMap(worldId, mapId) {
+      const response = await fetch(`${baseUrl}/api/worlds/${worldId}/maps/${mapId}`);
+      return readJson<WorldMapRecord>(response);
+    },
+    async saveMap(worldId, map) {
+      const response = await fetch(`${baseUrl}/api/worlds/${worldId}/maps/${map.id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(map)
+      });
+
+      return readJson<WorldMapRecord>(response);
+    },
+    async deleteMap(worldId, mapId) {
+      const response = await fetch(`${baseUrl}/api/worlds/${worldId}/maps/${mapId}`, {
+        method: "DELETE"
+      });
+
+      await readJson<{ deleted_id: string }>(response);
+    },
+    async suggestMapNames(worldId, mapId, input) {
+      const response = await fetch(
+        `${baseUrl}/api/worlds/${worldId}/maps/${mapId}/suggest-names`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(input)
+        }
+      );
+
+      return readJson<SuggestMapNamesResult>(response);
+    },
+    async generateMapFeatures(worldId, mapId, input) {
+      const response = await fetch(
+        `${baseUrl}/api/worlds/${worldId}/maps/${mapId}/generate-features`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(input)
+        }
+      );
+
+      return readJson<GenerateMapFeaturesResult>(response);
+    },
     async listCards(worldId) {
       const response = await fetch(`${baseUrl}/api/worlds/${worldId}/cards`);
-      return readJson<WorldCardRecord[]>(response);
+      return normalizeWorldCards(await readJson<WorldCardRecord[]>(response), baseUrl);
     },
     async getCard(worldId, cardId) {
       const response = await fetch(`${baseUrl}/api/worlds/${worldId}/cards/${cardId}`);
-      return readJson<WorldCardRecord>(response);
+      return normalizeWorldCard(await readJson<WorldCardRecord>(response), baseUrl);
     },
     async saveCard(worldId, card) {
       const response = await fetch(`${baseUrl}/api/worlds/${worldId}/cards/${card.id}`, {
@@ -644,7 +1363,7 @@ export function createApiClient(baseUrl = "http://127.0.0.1:3001"): ApiClient {
     },
     async listCharacters(worldId) {
       const response = await fetch(`${baseUrl}/api/worlds/${worldId}/characters`);
-      return readJson<CharacterProfileRecord[]>(response);
+      return normalizeCharacters(await readJson<CharacterProfileRecord[]>(response), baseUrl);
     },
     async getCharacter(worldId, characterId) {
       const characters = await this.listCharacters(worldId);
@@ -677,7 +1396,70 @@ export function createApiClient(baseUrl = "http://127.0.0.1:3001"): ApiClient {
         }
       );
 
-      await readJson<CharacterProfileRecord>(response);
+      return normalizeCharacter(await readJson<CharacterProfileRecord>(response), baseUrl);
+    },
+    async listCharacterDialogues(worldId, characterId, options) {
+      const searchParams = new URLSearchParams();
+
+      if (typeof options?.limit === "number" && Number.isFinite(options.limit)) {
+        searchParams.set("limit", String(Math.max(1, Math.floor(options.limit))));
+      }
+
+      if (typeof options?.query === "string" && options.query.trim().length > 0) {
+        searchParams.set("query", options.query.trim());
+      }
+
+      const queryString = searchParams.toString();
+      const response = await fetch(
+        `${baseUrl}/api/worlds/${worldId}/characters/${characterId}/roleplay/dialogues${queryString ? `?${queryString}` : ""}`
+      );
+
+      return readJson<CharacterDialogueSummaryRecord[]>(response);
+    },
+    async getCharacterDialogue(worldId, characterId, dialogueId) {
+      const response = await fetch(
+        `${baseUrl}/api/worlds/${worldId}/characters/${characterId}/roleplay/dialogues/${dialogueId}`
+      );
+
+      return readJson<CharacterDialogueRecord>(response);
+    },
+    async createCharacterDialogue(worldId, characterId, input) {
+      const response = await fetch(
+        `${baseUrl}/api/worlds/${worldId}/characters/${characterId}/roleplay/dialogues`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(input)
+        }
+      );
+
+      return readJson<CharacterDialogueRecord>(response);
+    },
+    async deleteCharacterDialogue(worldId, characterId, dialogueId) {
+      const response = await fetch(
+        `${baseUrl}/api/worlds/${worldId}/characters/${characterId}/roleplay/dialogues/${dialogueId}`,
+        {
+          method: "DELETE"
+        }
+      );
+
+      await readJson<{ deleted_id: string }>(response);
+    },
+    async roleplayWithCharacter(worldId, characterId, input) {
+      const response = await fetch(
+        `${baseUrl}/api/worlds/${worldId}/characters/${characterId}/roleplay/reply`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(input)
+        }
+      );
+
+      return readJson<CharacterRoleplayResult>(response);
     },
     async listEntities(worldId) {
       const [characterResponse, cardResponse, characterSkillResponse, aiSkillResponse] =
@@ -688,8 +1470,12 @@ export function createApiClient(baseUrl = "http://127.0.0.1:3001"): ApiClient {
           fetch(`${baseUrl}/api/worlds/${worldId}/ai-skills`)
         ]);
       const [characters, cards, characterSkills, aiSkills] = await Promise.all([
-        readJson<CharacterProfileRecord[]>(characterResponse),
-        readJson<WorldCardRecord[]>(cardResponse),
+        readJson<CharacterProfileRecord[]>(characterResponse).then((entries) =>
+          normalizeCharacters(entries, baseUrl)
+        ),
+        readJson<WorldCardRecord[]>(cardResponse).then((entries) =>
+          normalizeWorldCards(entries, baseUrl)
+        ),
         readJson<CharacterSkillRecord[]>(characterSkillResponse),
         readJson<AiSkillRecord[]>(aiSkillResponse)
       ]);
@@ -707,7 +1493,8 @@ export function createApiClient(baseUrl = "http://127.0.0.1:3001"): ApiClient {
           kind,
           name: card.title,
           summary: card.summary,
-          status: card.status
+          status: card.status,
+          image_url: card.image_url
         });
       }
 
@@ -717,7 +1504,8 @@ export function createApiClient(baseUrl = "http://127.0.0.1:3001"): ApiClient {
           kind: character.kind,
           name: character.name,
           summary: character.summary,
-          status: character.status
+          status: character.status,
+          image_url: character.image_url
         })),
         ...cardEntities,
         ...characterSkills.map((skill) => ({
@@ -986,7 +1774,7 @@ export function createApiClient(baseUrl = "http://127.0.0.1:3001"): ApiClient {
         body: form
       });
 
-      return readJson<{ url: string }>(response);
+      return normalizeUrlPayload(await readJson<{ url: string }>(response), baseUrl);
     },
     async generateImage(worldId, input) {
       const response = await fetch(`${baseUrl}/api/worlds/${worldId}/images/generate`, {
@@ -995,11 +1783,15 @@ export function createApiClient(baseUrl = "http://127.0.0.1:3001"): ApiClient {
         body: JSON.stringify(input)
       });
 
-      return readJson<{ url: string }>(response);
+      return normalizeUrlPayload(await readJson<{ url: string }>(response), baseUrl);
     },
-    async generateImagePrompt(worldId, cardId) {
+    async generateImagePrompt(worldId, entityId, entityKind = "card") {
+      const path =
+        entityKind === "character"
+          ? `${baseUrl}/api/worlds/${worldId}/characters/${entityId}/generate-image-prompt`
+          : `${baseUrl}/api/worlds/${worldId}/cards/${entityId}/generate-image-prompt`;
       const response = await fetch(
-        `${baseUrl}/api/worlds/${worldId}/cards/${cardId}/generate-image-prompt`,
+        path,
         { method: "POST" }
       );
 
@@ -1075,6 +1867,7 @@ function mapLegacyCharacterCard(card: WorldCardRecord): CharacterProfileRecord {
     relationships: [],
     attributes: {
       strength: 0,
+      constitution: 0,
       technique: 0,
       intelligence: 0,
       faith: 0,
@@ -1086,6 +1879,12 @@ function mapLegacyCharacterCard(card: WorldCardRecord): CharacterProfileRecord {
       disability_or_abnormality: "",
       current_situation: ""
     },
+    knowledge_bindings: [],
+    grid_inventory: {
+      version: 1,
+      containers: [],
+      entries: []
+    },
     resources: {
       wealth: ""
     },
@@ -1096,7 +1895,7 @@ function mapLegacyCharacterCard(card: WorldCardRecord): CharacterProfileRecord {
       mp_max: 0
     },
     skills: [],
-    image_url: undefined,
+    image_url: normalizeMediaUrl(card.image_url, ""),
     inventory: [],
     created_at: createdAt,
     updated_at: updatedAt
@@ -1109,4 +1908,60 @@ function readRecord(value: unknown): Record<string, unknown> {
 
 function readString(value: unknown): string {
   return typeof value === "string" ? value : "";
+}
+
+function normalizeUrlPayload(payload: { url: string }, baseUrl: string): { url: string } {
+  return {
+    ...payload,
+    url: normalizeMediaUrl(payload.url, baseUrl) ?? payload.url
+  };
+}
+
+function normalizeCharacters(
+  characters: CharacterProfileRecord[],
+  baseUrl: string
+): CharacterProfileRecord[] {
+  return characters.map((character) => normalizeCharacter(character, baseUrl));
+}
+
+function normalizeCharacter(
+  character: CharacterProfileRecord,
+  baseUrl: string
+): CharacterProfileRecord {
+  return {
+    ...character,
+    image_url: normalizeMediaUrl(character.image_url, baseUrl)
+  };
+}
+
+function normalizeWorldCards(cards: WorldCardRecord[], baseUrl: string): WorldCardRecord[] {
+  return cards.map((card) => normalizeWorldCard(card, baseUrl));
+}
+
+function normalizeWorldCard(card: WorldCardRecord, baseUrl: string): WorldCardRecord {
+  return {
+    ...card,
+    image_url: normalizeMediaUrl(card.image_url, baseUrl)
+  };
+}
+
+function normalizeMediaUrl(url: string | undefined, baseUrl: string): string | undefined {
+  if (typeof url !== "string" || url.length === 0) {
+    return url;
+  }
+
+  if (
+    url.startsWith("data:") ||
+    url.startsWith("blob:") ||
+    url.startsWith("http://") ||
+    url.startsWith("https://")
+  ) {
+    return url;
+  }
+
+  if (url.startsWith("/")) {
+    return `${baseUrl.replace(/\/$/, "")}${url}`;
+  }
+
+  return url;
 }

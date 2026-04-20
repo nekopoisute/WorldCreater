@@ -5,6 +5,7 @@ import type {
   ValidationIssue,
   WorldModuleRecord
 } from "../lib/api-client";
+import { getModuleTypeLabel, uiCopy } from "../lib/ui-copy";
 import { IssueList } from "./issue-list";
 import { SuggestionList } from "./suggestion-list";
 
@@ -42,10 +43,10 @@ export function PageInspector({
     try {
       await callback();
       if (action === "review") {
-        setStatus("Review refreshed.");
+        setStatus(uiCopy.module.reviewRefreshed);
       }
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "Action failed.");
+      setStatus(error instanceof Error ? error.message : uiCopy.module.actionFailed);
     } finally {
       setPendingAction(null);
     }
@@ -53,12 +54,9 @@ export function PageInspector({
 
   return (
     <aside className="inspector-card">
-      <p className="eyebrow">Inspector</p>
+      <p className="eyebrow">{uiCopy.module.inspector}</p>
       <h2>{module.title}</h2>
-      <p className="inspector-card__lead">
-        Run project review, complete this page, or spin out derived drafts without
-        leaving the document.
-      </p>
+      <p className="inspector-card__lead">{uiCopy.module.inspectorLead}</p>
 
       <div className="inspector-actions">
         <button
@@ -66,21 +64,21 @@ export function PageInspector({
           disabled={pendingAction !== null}
           onClick={() => void runAction("review", onReview)}
         >
-          {pendingAction === "review" ? "Reviewing..." : "Run Review"}
+          {pendingAction === "review" ? uiCopy.actions.reviewing : uiCopy.actions.runReview}
         </button>
         <button
           type="button"
           disabled={pendingAction !== null}
           onClick={() => void runAction("complete", onComplete)}
         >
-          {pendingAction === "complete" ? "Completing..." : "Complete Module"}
+          {pendingAction === "complete" ? uiCopy.actions.completing : uiCopy.actions.completePage}
         </button>
         <button
           type="button"
           disabled={pendingAction !== null}
           onClick={() => void runAction("derive", onDerive)}
         >
-          {pendingAction === "derive" ? "Deriving..." : "Derive Drafts"}
+          {pendingAction === "derive" ? uiCopy.actions.deriving : uiCopy.actions.deriveDrafts}
         </button>
       </div>
 
@@ -91,8 +89,8 @@ export function PageInspector({
           <IssueList issues={moduleIssues} onSelect={() => undefined} />
         ) : (
           <>
-            <h3>Review Issues</h3>
-            <p>No review issues for this page yet.</p>
+            <h3>{uiCopy.module.reviewIssues}</h3>
+            <p>{uiCopy.module.noReviewIssues}</p>
           </>
         )}
       </section>
@@ -102,7 +100,7 @@ export function PageInspector({
       </section>
 
       <section className="inspector-section">
-        <h3>Derived Drafts</h3>
+        <h3>{uiCopy.module.derivedDrafts}</h3>
         {result?.derivedDrafts.length ? (
           <ul className="draft-list">
             {result.derivedDrafts.map((draft) => (
@@ -110,7 +108,7 @@ export function PageInspector({
                 <div>
                   <strong>{draft.title}</strong>
                   <p>
-                    {draft.type} · {draft.summary}
+                    {getModuleTypeLabel(draft.type)} \u00b7 {draft.summary}
                   </p>
                 </div>
                 <button
@@ -119,17 +117,18 @@ export function PageInspector({
                   onClick={() =>
                     void runAction(`create-${draft.title}`, async () => {
                       await onCreateDraft(draft);
-                      setStatus(`Draft created: ${draft.title}`);
+                      setStatus(`${uiCopy.module.draftCreated}${draft.title}`);
                     })
                   }
                 >
-                  Create Draft: {draft.title}
+                  {uiCopy.actions.createDraft}
+                  {draft.title}
                 </button>
               </li>
             ))}
           </ul>
         ) : (
-          <p>Run derivation to generate linked pages from this document.</p>
+          <p>{uiCopy.module.derivePrompt}</p>
         )}
       </section>
     </aside>

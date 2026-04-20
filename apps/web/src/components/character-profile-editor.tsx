@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AttributeRadar } from "./attribute-radar";
-import { CharacterInventoryPanel } from "./character-inventory-panel";
+import { CharacterGridInventoryPanel } from "./character-grid-inventory-panel";
 import { CharacterSkillTree } from "./character-skill-tree";
 import { ImagePanel } from "./image-panel";
 import { RelationshipListEditor } from "./relationship-list-editor";
@@ -8,6 +8,7 @@ import type {
   ApiClient,
   CharacterProfileRecord,
   CharacterSkillRecord,
+  DimensionRecordRecord,
   EntityIndexEntryRecord,
   WorldCardRecord
 } from "../lib/api-client";
@@ -27,7 +28,8 @@ export function CharacterProfileEditor({
   character,
   entityOptions,
   skillOptions,
-  itemCards,
+  cards,
+  dimensions,
   worldId,
   api,
   onChange,
@@ -36,15 +38,22 @@ export function CharacterProfileEditor({
   character: CharacterProfileRecord;
   entityOptions: EntityIndexEntryRecord[];
   skillOptions: CharacterSkillRecord[];
-  itemCards: WorldCardRecord[];
+  cards: WorldCardRecord[];
+  dimensions: DimensionRecordRecord[];
   worldId: string;
   api: Pick<ApiClient, "uploadAsset" | "generateImage" | "generateImagePrompt">;
   onChange(character: CharacterProfileRecord): void;
-  onSave(character: CharacterProfileRecord): Promise<void>;
+  onSave(character: CharacterProfileRecord): Promise<CharacterProfileRecord>;
 }) {
   const [isSaving, setIsSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const latestCharacterRef = useRef(character);
+  const inventorySaveRequestRef = useRef(0);
+
+  useEffect(() => {
+    latestCharacterRef.current = character;
+  }, [character]);
 
   async function handleSave() {
     setIsSaving(true);
@@ -52,12 +61,41 @@ export function CharacterProfileEditor({
     setErrorMessage("");
 
     try {
-      await onSave(character);
-      setStatusMessage("人物已保存。");
+      const savedCharacter = await onSave(latestCharacterRef.current);
+      latestCharacterRef.current = savedCharacter;
+      onChange(savedCharacter);
+      setStatusMessage("角色档案已铭刻。");
     } catch {
-      setErrorMessage("保存人物失败，请重试。");
+      setErrorMessage("铭刻失败，请重试。");
     } finally {
       setIsSaving(false);
+    }
+  }
+
+  async function handleInventoryAutoSave(nextCharacter: CharacterProfileRecord) {
+    const requestId = inventorySaveRequestRef.current + 1;
+    inventorySaveRequestRef.current = requestId;
+    latestCharacterRef.current = nextCharacter;
+    onChange(nextCharacter);
+    setStatusMessage("背包保存中...");
+    setErrorMessage("");
+
+    try {
+      const savedCharacter = await onSave(nextCharacter);
+
+      if (inventorySaveRequestRef.current !== requestId) {
+        return;
+      }
+
+      latestCharacterRef.current = savedCharacter;
+      onChange(savedCharacter);
+      setStatusMessage("背包已自动保存。");
+    } catch {
+      if (inventorySaveRequestRef.current !== requestId) {
+        return;
+      }
+
+      setErrorMessage("背包自动保存失败，请重试。");
     }
   }
 
@@ -81,7 +119,7 @@ export function CharacterProfileEditor({
       <section className="wb-card">
         <div className="wb-section-heading">
           <div>
-            <p className="wb-kicker">{"人物档案"}</p>
+            <p className="wb-kicker">{"角色档案"}</p>
             <h1 className="character-profile-editor__title">{character.name}</h1>
           </div>
           <button
@@ -90,7 +128,7 @@ export function CharacterProfileEditor({
             disabled={isSaving}
             onClick={() => void handleSave()}
           >
-            {isSaving ? "保存中..." : "保存人物"}
+            {isSaving ? "保存中..." : "保存角色"}
           </button>
         </div>
 
@@ -104,11 +142,11 @@ export function CharacterProfileEditor({
         {/* Row 1: Basic Info | Attributes */}
         <div className="character-layout">
           <section className="character-subsection">
-            <h2>{"基础信息"}</h2>
-            <p className="wb-hint">{"请准确填写此部分，方便后续内容设定，名字有助于代入。"}</p>
+            <h2>{"基础属性"}</h2>
+            <p className="wb-hint">{"角色的核心身份信息，影响世界对其的认知与互动。"}</p>
 
             <label className="wb-field wb-field--required">
-              <span>{"名称"}</span>
+              <span>{"角色名"}</span>
               <input
                 value={character.name}
                 onChange={(event) =>
@@ -168,7 +206,7 @@ export function CharacterProfileEditor({
             </label>
 
             <label className="wb-field">
-              <span>{"关键词标签"}</span>
+              <span>{"身份标签"}</span>
               <input
                 value={arrayToTagString(character.basics.aliases)}
                 onChange={(event) =>
@@ -186,8 +224,8 @@ export function CharacterProfileEditor({
           </section>
 
           <section className="character-subsection">
-            <h2>{"属性（0–10）"}</h2>
-            <p className="wb-hint">{"1–3 为较弱，4–7 中等，8 及以上优秀。"}</p>
+            <h2>{"六维属性"}</h2>
+            <p className="wb-hint">{"1–3 偏弱 · 4–7 中等 · 8–10 卓越"}</p>
             <AttributeRadar
               attributes={character.attributes}
               onChange={(attributes) => onChange({ ...character, attributes })}
@@ -197,8 +235,8 @@ export function CharacterProfileEditor({
 
         {/* Row 2: Character Introduction */}
         <section className="character-subsection">
-          <h2>{"人物介绍"}</h2>
-          <p className="wb-hint">{"介绍应突出特点，动机有助于故事推进，性格展现复杂性。"}</p>
+          <h2>{"角色背景"}</h2>
+          <p className="wb-hint">{"背景塑造深度，动机驱动命运，性格决定抉择。"}</p>
           <div className="character-layout">
             <div className="character-subsection">
               <label className="wb-field wb-field--required">
@@ -207,7 +245,7 @@ export function CharacterProfileEditor({
                   rows={3}
                   value={character.summary}
                   onChange={(event) => onChange({ ...character, summary: event.target.value })}
-                  placeholder={"一两句话概述角色"}
+                  placeholder={"用一两句话勾勒角色的核心轮廓"}
                 />
               </label>
 
@@ -293,19 +331,38 @@ export function CharacterProfileEditor({
           card={imageCardProxy}
           worldId={worldId}
           api={api}
+          promptTarget={{ kind: "character", id: character.id }}
           onChange={(updatedCard) =>
             onChange({ ...character, image_url: updatedCard.image_url })
           }
+          onSave={async (updatedCard) => {
+            const savedCharacter = await onSave({
+              ...latestCharacterRef.current,
+              image_url: updatedCard.image_url
+            });
+            latestCharacterRef.current = savedCharacter;
+            onChange(savedCharacter);
+
+            return {
+              ...updatedCard,
+              title: savedCharacter.name,
+              summary: savedCharacter.summary,
+              image_url: savedCharacter.image_url
+            };
+          }}
         />
       </div>
       </div>
 
-      {/* Inventory */}
-      <CharacterInventoryPanel
+      <CharacterGridInventoryPanel
         character={character}
-        itemCards={itemCards}
+        cards={cards}
+        entityOptions={entityOptions}
+        dimensions={dimensions}
         worldId={worldId}
-        onChange={onChange}
+        onChange={(nextCharacter) => {
+          void handleInventoryAutoSave(nextCharacter);
+        }}
       />
 
       {/* Skill tree */}

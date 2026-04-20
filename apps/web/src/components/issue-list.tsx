@@ -1,4 +1,5 @@
 import type { ValidationIssue } from "../lib/api-client";
+import { getSeverityLabel, uiCopy } from "../lib/ui-copy";
 
 export function IssueList({
   issues,
@@ -9,12 +10,12 @@ export function IssueList({
 }) {
   return (
     <section>
-      <h2>Review Issues</h2>
+      <h2>{uiCopy.module.reviewIssues}</h2>
       <ul>
         {issues.map((issue) => (
           <li key={`${issue.module_id}-${issue.code}-${issue.message}`}>
             <button type="button" onClick={() => onSelect(issue)}>
-              [{issue.severity}] {issue.message}
+              [{getSeverityLabel(issue.severity)}] {issue.message}
             </button>
           </li>
         ))}

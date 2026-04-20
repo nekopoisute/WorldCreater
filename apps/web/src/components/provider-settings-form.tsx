@@ -119,11 +119,11 @@ export function ProviderSettingsForm({
         <label className="field-group">
           <span>{"ComfyUI 地址"}</span>
           <input
-            value={value.comfyui_url ?? "http://127.0.0.1:8188"}
+            value={value.comfyui_url ?? ""}
             onChange={(event) =>
               onChange({ ...value, comfyui_url: event.target.value })
             }
-            placeholder={"http://127.0.0.1:8188"}
+            placeholder={"填写完整的 ComfyUI 接口 URL"}
           />
         </label>
 

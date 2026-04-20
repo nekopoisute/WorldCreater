@@ -9,5 +9,11 @@ export const ollamaAdapter: ProviderAdapter = {
   },
   async reviewProject() {
     throw new Error("Ollama adapter not configured yet.");
+  },
+  async coWriteDimension() {
+    throw new Error("Ollama adapter not configured yet.");
+  },
+  async generateDimensionSection() {
+    throw new Error("Ollama adapter not configured yet.");
   }
 };

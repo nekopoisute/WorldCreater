@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { WorldModuleRecord } from "../lib/api-client";
+import { getModuleStatusLabel, getModuleTypeLabel, uiCopy } from "../lib/ui-copy";
 
 export function ModuleDocumentEditor({
   module,
@@ -19,9 +20,9 @@ export function ModuleDocumentEditor({
 
     try {
       await onSave(module);
-      setStatus("Page saved.");
+      setStatus(uiCopy.module.saved);
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "Failed to save page.");
+      setStatus(error instanceof Error ? error.message : uiCopy.module.saveFailed);
     } finally {
       setIsSaving(false);
     }
@@ -31,14 +32,15 @@ export function ModuleDocumentEditor({
     <section className="document-card">
       <div className="document-card__header">
         <div>
-          <p className="eyebrow">Document Flow</p>
+          <p className="eyebrow">{uiCopy.module.documentFlow}</p>
           <h1>{module.title}</h1>
           <p className="document-card__meta">
-            Type: {module.type} · Status: {module.status}
+            {uiCopy.module.type}\uff1a{getModuleTypeLabel(module.type)} \u00b7{" "}
+            {uiCopy.module.status}\uff1a{getModuleStatusLabel(module.status)}
           </p>
         </div>
         <button type="button" onClick={() => void handleSave()} disabled={isSaving}>
-          {isSaving ? "Saving..." : "Save Page"}
+          {isSaving ? uiCopy.actions.saving : uiCopy.actions.savePage}
         </button>
       </div>
 
@@ -50,15 +52,15 @@ export function ModuleDocumentEditor({
             </span>
           ))
         ) : (
-          <span className="chip chip--muted">No tags yet</span>
+          <span className="chip chip--muted">{uiCopy.module.noTags}</span>
         )}
       </div>
 
       <div className="document-form">
         <label className="field-group">
-          <span>Title</span>
+          <span>{uiCopy.fields.title}</span>
           <input
-            aria-label="Title"
+            aria-label={uiCopy.fields.title}
             value={module.title}
             onChange={(event) =>
               onChange({
@@ -70,9 +72,9 @@ export function ModuleDocumentEditor({
         </label>
 
         <label className="field-group">
-          <span>Summary</span>
+          <span>{uiCopy.fields.summary}</span>
           <textarea
-            aria-label="Summary"
+            aria-label={uiCopy.fields.summary}
             rows={4}
             value={module.summary}
             onChange={(event) =>
@@ -85,9 +87,9 @@ export function ModuleDocumentEditor({
         </label>
 
         <label className="field-group">
-          <span>Content</span>
+          <span>{uiCopy.fields.content}</span>
           <textarea
-            aria-label="Content"
+            aria-label={uiCopy.fields.content}
             rows={18}
             value={module.content}
             onChange={(event) =>

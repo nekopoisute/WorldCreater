@@ -3,7 +3,7 @@ import { buildApp } from "./app";
 import type { AppConfig } from "./config";
 
 const config: AppConfig = {
-  data_root: path.resolve(process.cwd(), "data")
+  data_root: process.env.DATA_ROOT ?? path.resolve(process.cwd(), "data")
 };
 
 const app = buildApp(config);

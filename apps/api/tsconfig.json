@@ -6,6 +6,9 @@
       "node"
     ],
     "paths": {
+      "@world/companion": [
+        "../../packages/companion/src/index.ts"
+      ],
       "@world/domain": [
         "../../packages/domain/src/index.ts"
       ],

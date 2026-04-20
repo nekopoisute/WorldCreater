@@ -1,4 +1,11 @@
 export {
+  characterGridContainerKindSchema,
+  characterGridContainerSchema,
+  characterGridEntrySchema,
+  characterGridEntrySourceSchema,
+  characterGridEntryTypeSchema,
+  characterGridInventorySchema,
+  characterGridProfileFieldSchema,
   aiSkillEntitySchema,
   appSettingsSchema,
   cardPackSchema,
@@ -9,7 +16,14 @@ export {
   cardTypeSchema,
   characterProfileSchema,
   characterSkillSchema,
+  dimensionEssaySchema,
+  dimensionEvidenceRowSchema,
   dimensionNoteSchema,
+  dimensionRecordSchema,
+  dimensionReviewSchema,
+  dimensionSectionSchema,
+  dimensionStructureSchema,
+  dimensionSuggestionWorkspaceSchema,
   entityIndexEntrySchema,
   entityKindSchema,
   generationTaskSchema,
@@ -25,6 +39,54 @@ export {
   worldCardSchema,
   worldManifestSchema
 } from "./schemas";
+export {
+  CHARACTER_GRID_PROFILE_FIELD_DEFINITIONS,
+  buildEntrySignature,
+  createDefaultCharacterGridInventory,
+  deriveLegacyInventoryFromGrid,
+  deriveLegacyKnowledgeBindingsFromGrid,
+  ensureCharacterGridInventory,
+  migrateLegacyCollectionsToGrid,
+  normalizeCharacterProfileCollections
+} from "./character-grid";
+export {
+  createSeededRandom,
+  generateProceduralLandmasses,
+  gridToPoints,
+  rasterizeLandmassGrid,
+  mapAssetSchema,
+  mapLabelSchema,
+  mapLandmassSchema,
+  mapLandmassGridSchema,
+  mapMarkerKindSchema,
+  mapMarkerSchema,
+  mapPointSchema,
+  mapResourceKindSchema,
+  mapResourceSchema,
+  mapRegionSchema,
+  mapRiverLayerSchema,
+  mapRiverStampSchema,
+  mapSettlementKindSchema,
+  mapSettlementSchema,
+  mapStyleSchema,
+  mapViewportSchema,
+  worldMapSchema
+} from "./maps";
+
+export {
+  dimensionEssaySectionCatalog,
+  dimensionEvidenceGroupCatalog,
+  dimensionFieldCatalog,
+  dimensionGroupCatalog,
+  sharedDimensionEssaySectionIds,
+  sharedDimensionEvidenceEntityKindIds,
+  sharedDimensionEvidenceGroupIds,
+  sharedDimensionStructureFieldIds,
+  dimensionTemplateCatalog,
+  dimensionTemplateGroupCatalog,
+  dimensionTemplateList,
+  getDimensionTemplate
+} from "./dimensions";
 
 export type {
   AiSkillEntity,
@@ -35,9 +97,23 @@ export type {
   PackGraphDocument,
   PackGraphEdge,
   PackGraphNode,
+  CharacterGridContainer,
+  CharacterGridContainerKind,
+  CharacterGridEntry,
+  CharacterGridEntrySource,
+  CharacterGridEntryType,
+  CharacterGridInventory,
+  CharacterGridProfileField,
+  CharacterKnowledgeBinding,
+  CharacterKnowledgeBindingScope,
   CharacterProfile,
   CharacterSkill,
+  DimensionEvidenceRow,
   DimensionNote,
+  DimensionRecord,
+  DimensionReview,
+  DimensionSection,
+  DimensionSuggestionWorkspace,
   EntityIndexEntry,
   EntityKind,
   GenerationTask,
@@ -50,3 +126,39 @@ export type {
   WorldManifest,
   WorldModule
 } from "./schemas";
+export type { CharacterGridProfileFieldId } from "./character-grid";
+
+export type {
+  MapAsset,
+  MapLabel,
+  MapLandmass,
+  MapLandmassGrid,
+  MapMarker,
+  MapMarkerKind,
+  MapPoint,
+  MapResource,
+  MapResourceKind,
+  ProceduralLandmassOptions,
+  MapRegion,
+  MapRiverLayer,
+  MapRiverStamp,
+  MapSettlement,
+  MapSettlementKind,
+  MapStyle,
+  MapViewport,
+  WorldMap
+} from "./maps";
+
+export type {
+  DimensionEssaySectionId,
+  DimensionEssaySectionDefinition,
+  DimensionEvidenceEntityKind,
+  DimensionEvidenceGroupId,
+  DimensionEvidenceGroupDefinition,
+  DimensionFieldControlType,
+  DimensionFieldDefinition,
+  DimensionGroupId,
+  DimensionStructureFieldId,
+  DimensionTemplateDefinition,
+  DimensionTemplateId
+} from "./dimensions";

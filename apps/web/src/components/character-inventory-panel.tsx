@@ -192,9 +192,6 @@ export function CharacterInventoryPanel({
           <h2>{"背包道具"}</h2>
         </div>
         <div className="picker-anchor">
-          {pickerOpen ? (
-            <div className="picker-backdrop" onClick={() => setPickerOpen(false)} />
-          ) : null}
           <button
             className="wb-button wb-button--compact"
             type="button"

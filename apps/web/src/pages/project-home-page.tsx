@@ -4,6 +4,7 @@ import { AppShell } from "../components/app-shell";
 import { CollectionRail } from "../components/collection-rail";
 import { ProjectHomeCard } from "../components/project-home-card";
 import type { ApiClient, ProjectHomePayload, WorldModuleRecord } from "../lib/api-client";
+import { uiCopy } from "../lib/ui-copy";
 
 function createStarterModule(existingIds: Set<string>): WorldModuleRecord {
   const createdAt = new Date().toISOString();
@@ -16,7 +17,7 @@ function createStarterModule(existingIds: Set<string>): WorldModuleRecord {
   return {
     id,
     type: "rule",
-    title: "Untitled Page",
+    title: uiCopy.projectHome.untitledPage,
     summary: "",
     parent_id: null,
     tags: [],
@@ -48,7 +49,7 @@ export function ProjectHomePage({
   }, [api, projectId]);
 
   if (!home) {
-    return <main className="page-state">Loading project home...</main>;
+    return <main className="page-state">{uiCopy.projectHome.loading}</main>;
   }
 
   const hasModules =
@@ -56,60 +57,58 @@ export function ProjectHomePage({
     home.recent_modules.length > 0 ||
     home.pinned_modules.length > 0;
 
+  async function saveAndOpen(module: WorldModuleRecord): Promise<void> {
+    setIsCreating(true);
+    setCreateError("");
+
+    try {
+      await api.saveModule(projectId, module);
+      navigate(`/projects/${projectId}/pages/${module.id}`);
+    } catch (error) {
+      setCreateError(error instanceof Error ? error.message : uiCopy.projectHome.createFailed);
+    } finally {
+      setIsCreating(false);
+    }
+  }
+
   return (
     <AppShell projectId={projectId} title={home.project.title}>
       <section className="hero-card">
-        <p className="eyebrow">Project Home</p>
+        <p className="eyebrow">{uiCopy.projectHome.eyebrow}</p>
         <h1>{home.project.title}</h1>
         <p>{home.project.summary}</p>
         <div className="hero-card__actions">
           <button
             type="button"
-            onClick={async () => {
-              setIsCreating(true);
-              setCreateError("");
-
-              try {
-                const starter = createStarterModule(
+            onClick={() =>
+              saveAndOpen(
+                createStarterModule(
                   new Set(
                     [...home.recent_modules, ...home.pinned_modules].map((module) => module.id)
                   )
-                );
-                await api.saveModule(projectId, starter);
-                navigate(`/projects/${projectId}/pages/${starter.id}`);
-              } catch (error) {
-                setCreateError(
-                  error instanceof Error ? error.message : "Failed to create the first page."
-                );
-              } finally {
-                setIsCreating(false);
-              }
-            }}
+                )
+              )
+            }
             disabled={isCreating}
           >
             {isCreating
-              ? "Creating..."
+              ? uiCopy.actions.creating
               : hasModules
-                ? "Create New Page"
-                : "Create First Page"}
+                ? uiCopy.actions.createNewPage
+                : uiCopy.actions.createFirstPage}
           </button>
-          {!hasModules ? (
-            <p className="hero-card__hint">
-              Start with one canonical page. You can branch factions, characters, and
-              events from it later.
-            </p>
-          ) : null}
+          {!hasModules ? <p className="hero-card__hint">{uiCopy.projectHome.hint}</p> : null}
         </div>
         {createError ? <p className="inline-status">{createError}</p> : null}
       </section>
       <section className="content-grid">
         <ProjectHomeCard
-          title="Recent Pages"
+          title={uiCopy.projectHome.recentPages}
           modules={home.recent_modules}
           projectId={projectId}
         />
         <ProjectHomeCard
-          title="Pinned Pages"
+          title={uiCopy.projectHome.pinnedPages}
           modules={home.pinned_modules}
           projectId={projectId}
         />

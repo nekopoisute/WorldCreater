@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import type { WorldModuleRecord } from "../lib/api-client";
+import { uiCopy } from "../lib/ui-copy";
 
 export function ProjectHomeCard({
   title,
@@ -23,7 +24,7 @@ export function ProjectHomeCard({
           ))}
         </ul>
       ) : (
-        <p className="home-card__empty">No pages here yet.</p>
+        <p className="home-card__empty">{uiCopy.projectHome.emptyPages}</p>
       )}
     </section>
   );

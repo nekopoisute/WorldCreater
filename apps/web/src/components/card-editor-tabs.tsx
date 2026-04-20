@@ -319,6 +319,10 @@ export function CardEditorTabs({
               worldId={worldId}
               api={api}
               onChange={onChange}
+              onSave={async (updated) => {
+                await onSave(updated);
+                return updated;
+              }}
             />
           </div>
         ) : null}

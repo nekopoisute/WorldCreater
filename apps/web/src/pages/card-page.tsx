@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import { CardEditorTabs } from "../components/card-editor-tabs";
 import { CardLibraryPanel } from "../components/card-library-panel";
 import { ReferenceGraphPanel } from "../components/reference-graph-panel";
@@ -14,7 +14,12 @@ function readString(value: unknown): string {
 function getCardSection(
   card: WorldCardRecord
 ): "overview" | "maps" | "factions" | "relationships" | "characters" | "items" | "flora" {
-  if (card.type === "region") {
+  if (
+    card.type === "region" ||
+    card.type === "map-region" ||
+    card.type === "settlement" ||
+    card.type === "resource-site"
+  ) {
     return "maps";
   }
 
@@ -77,6 +82,7 @@ export function CardPage({
   api: Pick<ApiClient, "getCard" | "listCards" | "saveCard" | "runSkill" | "uploadAsset" | "generateImage" | "generateImagePrompt">;
 }) {
   const { worldId = "", cardId = "" } = useParams();
+  const location = useLocation();
   const [card, setCard] = useState<WorldCardRecord | null>(null);
   const [cards, setCards] = useState<WorldCardRecord[]>([]);
   const [draft, setDraft] = useState<GenerationTaskRecord | null>(null);
@@ -91,9 +97,20 @@ export function CardPage({
     void api.listCards(worldId).then(setCards);
   }, [api, cardId, worldId]);
 
+  const explicitReturnTo = useMemo(() => {
+    const params = new URLSearchParams(location.search);
+    const raw = params.get("returnTo");
+
+    if (!raw || !raw.startsWith(`/worlds/${worldId}/`)) {
+      return null;
+    }
+
+    return raw;
+  }, [location.search, worldId]);
+
   const returnTo = useMemo(
-    () => (card ? getCardListPath(worldId, card) : `/worlds/${worldId}`),
-    [card, worldId]
+    () => explicitReturnTo ?? (card ? getCardListPath(worldId, card) : `/worlds/${worldId}`),
+    [card, explicitReturnTo, worldId]
   );
   const section = card ? getCardSection(card) : "overview";
 

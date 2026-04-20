@@ -1,7 +1,8 @@
+import { createServer } from "node:http";
 import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../app";
 import type { AppConfig } from "../config";
 
@@ -661,8 +662,8 @@ describe("api app", () => {
       ],
       sections: [],
       review: {
-        status: "stable",
-        progress: 100,
+        status: "draft",
+        progress: 40,
         issue_count: 0
       },
       llm_workspace: {
@@ -730,8 +731,8 @@ describe("api app", () => {
       ],
       sections: [],
       review: {
-        status: "stable",
-        progress: 100,
+        status: "draft",
+        progress: 40,
         issue_count: 0
       },
       llm_workspace: {
@@ -759,8 +760,8 @@ describe("api app", () => {
     expect(listedDimensions).toHaveLength(1);
     expect(listedDimensions[0].dimension_id).toBe("origin-myth");
     expect(listedDimensions[0].review).toEqual({
-      status: "stable",
-      progress: 100,
+      status: "draft",
+      progress: 40,
       issue_count: 0
     });
     expect(listedDimensions[0]).toEqual({
@@ -804,8 +805,8 @@ describe("api app", () => {
       ],
       sections: [],
       review: {
-        status: "stable",
-        progress: 100,
+        status: "draft",
+        progress: 40,
         issue_count: 0
       },
       llm_workspace: {
@@ -1030,7 +1031,7 @@ describe("api app", () => {
     await app.close();
   });
 
-  it("POST /api/worlds/:worldId/dimensions/:dimensionId/ai/evidence returns staged suggestions", async () => {
+  it("POST /api/worlds/:worldId/dimensions/:dimensionId/ai/section/:sectionId returns section suggestions for the target section", async () => {
     const dataRoot = await mkdtemp(join(tmpdir(), "world-api-v2-"));
     tempDirs.push(dataRoot);
     const app = buildApp({ data_root: dataRoot });
@@ -1070,6 +1071,24 @@ describe("api app", () => {
           misreading: "",
           narrative_value: ""
         },
+        sections: [
+          {
+            id: "pinned-origin-myth-0",
+            title: "起源传说",
+            body: "",
+            order: 0,
+            pinned: true,
+            created_at: "2026-04-14T00:00:00.000Z"
+          },
+          {
+            id: "pinned-origin-myth-1",
+            title: "起源真相",
+            body: "The council hides the real bargain.",
+            order: 1,
+            pinned: true,
+            created_at: "2026-04-14T00:00:00.000Z"
+          }
+        ],
         evidence: [],
         llm_workspace: {
           structure_suggestions: [],
@@ -1094,9 +1113,9 @@ describe("api app", () => {
 
     const response = await app.inject({
       method: "POST",
-      url: "/api/worlds/glass-harbor/dimensions/origin-myth/ai/evidence",
+      url: "/api/worlds/glass-harbor/dimensions/origin-myth/ai/section/pinned-origin-myth-0",
       payload: {
-        prompt: "Suggest direct evidence",
+        prompt: "补全起源传说",
         dimension_id: "origin-myth"
       }
     });
@@ -1106,17 +1125,103 @@ describe("api app", () => {
       expect.objectContaining({
         structure_suggestions: [],
         essay_suggestions: [],
-        evidence_suggestions: [
-          expect.objectContaining({
-            entity_id: expect.any(String),
-            group_id: expect.any(String)
-          })
+        evidence_suggestions: [],
+        section_suggestions: [
+          expect.objectContaining({ section_id: "pinned-origin-myth-0" })
         ]
       })
     );
 
     await app.close();
   });
+
+  it("POST /api/worlds/:worldId/dimensions/:dimensionId/ai/section/:sectionId returns 404 for unknown section", async () => {
+    const dataRoot = await mkdtemp(join(tmpdir(), "world-api-v2-"));
+    tempDirs.push(dataRoot);
+    const app = buildApp({ data_root: dataRoot });
+
+    await app.inject({
+      method: "POST",
+      url: "/api/worlds",
+      payload: {
+        title: "Glass Harbor",
+        summary: "Tidebound intrigue",
+        default_language: "zh-CN"
+      }
+    });
+
+    await app.inject({
+      method: "PUT",
+      url: "/api/worlds/glass-harbor/dimensions/origin-myth",
+      payload: {
+        title: "Origin Myth",
+        summary: "A drowned oracle founded the port.",
+        structure: {
+          thesis: "",
+          current_conclusion: "",
+          preconditions: [],
+          carriers: [],
+          main_tensions: [],
+          failure_effects: [],
+          affects: [],
+          depends_on: [],
+          open_points: []
+        },
+        essay: {
+          definition: "",
+          operation: "",
+          exceptions: "",
+          typical_scenes: "",
+          misreading: "",
+          narrative_value: ""
+        },
+        sections: [
+          {
+            id: "pinned-origin-myth-0",
+            title: "起源传说",
+            body: "",
+            order: 0,
+            pinned: true,
+            created_at: "2026-04-14T00:00:00.000Z"
+          }
+        ],
+        evidence: [],
+        llm_workspace: {
+          structure_suggestions: [],
+          essay_suggestions: [],
+          evidence_suggestions: [],
+          section_suggestions: []
+        }
+      }
+    });
+
+    await app.inject({
+      method: "PUT",
+      url: "/api/settings",
+      payload: {
+        provider: "fake",
+        baseUrl: "https://fake.local/v1",
+        model: "fake-model",
+        apiKey: "fake-key",
+        preset: "custom"
+      }
+    });
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/worlds/glass-harbor/dimensions/origin-myth/ai/section/missing-section",
+      payload: {
+        prompt: "补全",
+        dimension_id: "origin-myth"
+      }
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({ message: "Section not found." });
+
+    await app.close();
+  });
+
 
   it("POST /api/worlds/:worldId/dimensions/:dimensionId/ai/structure/:fieldId returns 400 when provider settings are missing", async () => {
     const dataRoot = await mkdtemp(join(tmpdir(), "world-api-v2-"));
@@ -1358,6 +1463,7 @@ describe("api app", () => {
         relationships: [],
         attributes: {
           strength: 20,
+          constitution: 20,
           technique: 20,
           intelligence: 20,
           faith: 20,
@@ -1667,6 +1773,7 @@ describe("api app", () => {
         relationships: [],
         attributes: {
           strength: 20,
+          constitution: 20,
           technique: 20,
           intelligence: 20,
           faith: 20,
@@ -1809,6 +1916,7 @@ describe("api app", () => {
         relationships: [],
         attributes: {
           strength: 1,
+          constitution: 1,
           technique: 1,
           intelligence: 1,
           faith: 1,
@@ -2039,6 +2147,515 @@ describe("api app", () => {
     await app.close();
   });
 
+  it("POST /api/worlds/:worldId/images/generate uses the full configured ComfyUI URL as-is", async () => {
+    const dataRoot = await mkdtemp(join(tmpdir(), "world-api-"));
+    tempDirs.push(dataRoot);
+    const config: AppConfig = { data_root: dataRoot };
+    const app = buildApp(config);
+    let capturedPromptPath = "";
+    let capturedPrompt = "";
+    let generatedImageUrl = "";
+    const imageBytes = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wn2WJcAAAAASUVORK5CYII=",
+      "base64"
+    );
+
+    const comfyUiServer = createServer((request, response) => {
+      if (request.url === "/generated/comfy-image.png") {
+        response.writeHead(200, { "Content-Type": "image/png" });
+        response.end(imageBytes);
+        return;
+      }
+
+      capturedPromptPath = request.url ?? "";
+
+      const chunks: Buffer[] = [];
+
+      request.on("data", (chunk) => {
+        chunks.push(Buffer.from(chunk));
+      });
+      request.on("end", () => {
+        const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as { prompt?: string };
+        capturedPrompt = body.prompt ?? "";
+        response.writeHead(200, { "Content-Type": "application/json" });
+        response.end(JSON.stringify({ url: generatedImageUrl }));
+      });
+    });
+
+    await new Promise<void>((resolve) => {
+      comfyUiServer.listen(0, "127.0.0.1", () => resolve());
+    });
+
+    const address = comfyUiServer.address();
+
+    if (!address || typeof address === "string") {
+      throw new Error("Failed to bind ComfyUI test server.");
+    }
+
+    generatedImageUrl = `http://127.0.0.1:${address.port}/generated/comfy-image.png`;
+
+    await app.inject({
+      method: "POST",
+      url: "/api/worlds",
+      payload: {
+        title: "Test World",
+        summary: "",
+        default_language: "zh-CN"
+      }
+    });
+
+    await app.inject({
+      method: "PUT",
+      url: "/api/settings",
+      payload: {
+        provider: "fake",
+        baseUrl: "https://fake.local/v1",
+        model: "fake-model",
+        apiKey: "fake-key",
+        preset: "custom",
+        comfyui_url: `http://127.0.0.1:${address.port}/custom-comfy-endpoint`,
+        image_model: ""
+      }
+    });
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/worlds/test-world/images/generate",
+      payload: {
+        prompt: "a glowing sword",
+        provider: "comfyui"
+      }
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = response.json() as { url: string };
+    expect(body.url).toMatch(/^\/api\/worlds\/test-world\/assets\/.+\.png$/);
+    expect(capturedPromptPath).toBe("/custom-comfy-endpoint");
+    expect(capturedPrompt).toBe("a glowing sword");
+    const assetResponse = await app.inject({
+      method: "GET",
+      url: body.url
+    });
+    expect(assetResponse.statusCode).toBe(200);
+    expect(assetResponse.headers["content-type"]).toContain("image/png");
+
+    await new Promise<void>((resolve, reject) => {
+      comfyUiServer.close((error) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+
+        resolve();
+      });
+    });
+    await app.close();
+  });
+
+  it("POST /api/worlds/:worldId/images/generate resolves relative ComfyUI image URLs", async () => {
+    const dataRoot = await mkdtemp(join(tmpdir(), "world-api-"));
+    tempDirs.push(dataRoot);
+    const config: AppConfig = { data_root: dataRoot };
+    const app = buildApp(config);
+    let capturedImagePath = "";
+    const imageBytes = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wn2WJcAAAAASUVORK5CYII=",
+      "base64"
+    );
+
+    const comfyUiServer = createServer((request, response) => {
+      if (request.url === "/view?filename=generated.png&type=output") {
+        capturedImagePath = request.url ?? "";
+        response.writeHead(200, { "Content-Type": "image/png" });
+        response.end(imageBytes);
+        return;
+      }
+
+      response.writeHead(200, { "Content-Type": "application/json" });
+      response.end(JSON.stringify({ url: "/view?filename=generated.png&type=output" }));
+    });
+
+    await new Promise<void>((resolve) => {
+      comfyUiServer.listen(0, "127.0.0.1", () => resolve());
+    });
+
+    const address = comfyUiServer.address();
+
+    if (!address || typeof address === "string") {
+      throw new Error("Failed to bind ComfyUI test server.");
+    }
+
+    await app.inject({
+      method: "POST",
+      url: "/api/worlds",
+      payload: {
+        title: "Test World",
+        summary: "",
+        default_language: "zh-CN"
+      }
+    });
+
+    await app.inject({
+      method: "PUT",
+      url: "/api/settings",
+      payload: {
+        provider: "fake",
+        baseUrl: "https://fake.local/v1",
+        model: "fake-model",
+        apiKey: "fake-key",
+        preset: "custom",
+        comfyui_url: `http://127.0.0.1:${address.port}/prompt`,
+        image_model: ""
+      }
+    });
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/worlds/test-world/images/generate",
+      payload: {
+        prompt: "a glowing sword",
+        provider: "comfyui"
+      }
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = response.json() as { url: string };
+    expect(body.url).toMatch(/^\/api\/worlds\/test-world\/assets\/.+\.png$/);
+    expect(capturedImagePath).toBe("/view?filename=generated.png&type=output");
+    const assetResponse = await app.inject({
+      method: "GET",
+      url: body.url
+    });
+    expect(assetResponse.statusCode).toBe(200);
+    expect(assetResponse.headers["content-type"]).toContain("image/png");
+
+    await new Promise<void>((resolve, reject) => {
+      comfyUiServer.close((error) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+
+        resolve();
+      });
+    });
+    await app.close();
+  });
+
+  it("POST /api/worlds/:worldId/images/generate builds ComfyUI view URLs from image descriptors", async () => {
+    const dataRoot = await mkdtemp(join(tmpdir(), "world-api-"));
+    tempDirs.push(dataRoot);
+    const config: AppConfig = { data_root: dataRoot };
+    const app = buildApp(config);
+    let capturedImagePath = "";
+    const imageBytes = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wn2WJcAAAAASUVORK5CYII=",
+      "base64"
+    );
+
+    const comfyUiServer = createServer((request, response) => {
+      if (request.url === "/view?filename=generated.png&subfolder=portraits&type=output") {
+        capturedImagePath = request.url ?? "";
+        response.writeHead(200, { "Content-Type": "image/png" });
+        response.end(imageBytes);
+        return;
+      }
+
+      response.writeHead(200, { "Content-Type": "application/json" });
+      response.end(
+        JSON.stringify({
+          images: [
+            {
+              filename: "generated.png",
+              subfolder: "portraits",
+              type: "output"
+            }
+          ]
+        })
+      );
+    });
+
+    await new Promise<void>((resolve) => {
+      comfyUiServer.listen(0, "127.0.0.1", () => resolve());
+    });
+
+    const address = comfyUiServer.address();
+
+    if (!address || typeof address === "string") {
+      throw new Error("Failed to bind ComfyUI test server.");
+    }
+
+    await app.inject({
+      method: "POST",
+      url: "/api/worlds",
+      payload: {
+        title: "Test World",
+        summary: "",
+        default_language: "zh-CN"
+      }
+    });
+
+    await app.inject({
+      method: "PUT",
+      url: "/api/settings",
+      payload: {
+        provider: "fake",
+        baseUrl: "https://fake.local/v1",
+        model: "fake-model",
+        apiKey: "fake-key",
+        preset: "custom",
+        comfyui_url: `http://127.0.0.1:${address.port}/prompt`,
+        image_model: ""
+      }
+    });
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/worlds/test-world/images/generate",
+      payload: {
+        prompt: "a glowing sword",
+        provider: "comfyui"
+      }
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = response.json() as { url: string };
+    expect(body.url).toMatch(/^\/api\/worlds\/test-world\/assets\/.+\.png$/);
+    expect(capturedImagePath).toBe("/view?filename=generated.png&subfolder=portraits&type=output");
+    const assetResponse = await app.inject({
+      method: "GET",
+      url: body.url
+    });
+    expect(assetResponse.statusCode).toBe(200);
+    expect(assetResponse.headers["content-type"]).toContain("image/png");
+
+    await new Promise<void>((resolve, reject) => {
+      comfyUiServer.close((error) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+
+        resolve();
+      });
+    });
+    await app.close();
+  });
+
+  it("POST /api/worlds/:worldId/images/generate uses the full configured OpenAI image endpoint as-is", async () => {
+    const dataRoot = await mkdtemp(join(tmpdir(), "world-api-"));
+    tempDirs.push(dataRoot);
+    const config: AppConfig = { data_root: dataRoot };
+    const app = buildApp(config);
+    let capturedPath = "";
+    const imageBytes = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wn2WJcAAAAASUVORK5CYII=",
+      "base64"
+    );
+    let generatedImageUrl = "";
+
+    const imageServer = createServer((request, response) => {
+      capturedPath = request.url ?? "";
+
+      if (request.url === "/generated/openai-image.png") {
+        response.writeHead(200, { "Content-Type": "image/png" });
+        response.end(imageBytes);
+        return;
+      }
+
+      response.writeHead(200, { "Content-Type": "application/json" });
+      response.end(
+        JSON.stringify({
+          data: [{ url: generatedImageUrl }]
+        })
+      );
+    });
+
+    await new Promise<void>((resolve) => {
+      imageServer.listen(0, "127.0.0.1", () => resolve());
+    });
+
+    const address = imageServer.address();
+
+    if (!address || typeof address === "string") {
+      throw new Error("Failed to bind image test server.");
+    }
+
+    generatedImageUrl = `http://127.0.0.1:${address.port}/generated/openai-image.png`;
+
+    await app.inject({
+      method: "POST",
+      url: "/api/worlds",
+      payload: {
+        title: "Test World",
+        summary: "",
+        default_language: "zh-CN"
+      }
+    });
+
+    await app.inject({
+      method: "PUT",
+      url: "/api/settings",
+      payload: {
+        provider: "openai-compatible",
+        baseUrl: "https://llm.example/v1",
+        model: "deepseek-chat",
+        apiKey: "llm-key",
+        preset: "custom",
+        image_base_url: `http://127.0.0.1:${address.port}/v1/images/generations`,
+        image_api_key: "img-key"
+      }
+    });
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/worlds/test-world/images/generate",
+      payload: {
+        prompt: "a glowing sword",
+        provider: "openai-images"
+      }
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = response.json() as { url: string };
+    expect(body.url).toMatch(/^\/api\/worlds\/test-world\/assets\/.+\.png$/);
+    expect(capturedPath).toBe("/generated/openai-image.png");
+    const assetResponse = await app.inject({
+      method: "GET",
+      url: body.url
+    });
+    expect(assetResponse.statusCode).toBe(200);
+    expect(assetResponse.headers["content-type"]).toContain("image/png");
+
+    await new Promise<void>((resolve, reject) => {
+      imageServer.close((error) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+
+        resolve();
+      });
+    });
+    await app.close();
+  });
+
+  it("POST /api/worlds/:worldId/images/generate normalizes host-only OpenAI image URLs before inlining", async () => {
+    const dataRoot = await mkdtemp(join(tmpdir(), "world-api-"));
+    tempDirs.push(dataRoot);
+    const config: AppConfig = { data_root: dataRoot };
+    const app = buildApp(config);
+
+    const imageServer = createServer((request, response) => {
+      if (request.url === "/v1/images/generations") {
+        response.writeHead(200, { "Content-Type": "application/json" });
+        response.end(JSON.stringify({ data: [{ url: "cdn.example.com/test-image.png" }] }));
+        return;
+      }
+
+      response.writeHead(200, { "Content-Type": "image/png" });
+      response.end(
+        Buffer.from(
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wn2WJcAAAAASUVORK5CYII=",
+          "base64"
+        )
+      );
+    });
+
+    const originalFetch = globalThis.fetch;
+    const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+
+      if (url === "https://cdn.example.com/test-image.png") {
+        return new Response(
+          Buffer.from(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wn2WJcAAAAASUVORK5CYII=",
+            "base64"
+          ),
+          {
+            status: 200,
+            headers: { "Content-Type": "image/png" }
+          }
+        );
+      }
+
+      return originalFetch(input, init);
+    });
+    globalThis.fetch = fetchMock;
+
+    await new Promise<void>((resolve) => {
+      imageServer.listen(0, "127.0.0.1", () => resolve());
+    });
+
+    const address = imageServer.address();
+
+    if (!address || typeof address === "string") {
+      throw new Error("Failed to bind image test server.");
+    }
+
+    await app.inject({
+      method: "POST",
+      url: "/api/worlds",
+      payload: {
+        title: "Test World",
+        summary: "",
+        default_language: "zh-CN"
+      }
+    });
+
+    await app.inject({
+      method: "PUT",
+      url: "/api/settings",
+      payload: {
+        provider: "openai-compatible",
+        baseUrl: "https://llm.example/v1",
+        model: "deepseek-chat",
+        apiKey: "llm-key",
+        preset: "custom",
+        image_base_url: `http://127.0.0.1:${address.port}/v1/images/generations`,
+        image_api_key: "img-key"
+      }
+    });
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/worlds/test-world/images/generate",
+      payload: {
+        prompt: "a glowing sword",
+        provider: "openai-images"
+      }
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = response.json() as { url: string };
+    expect(body.url).toMatch(/^\/api\/worlds\/test-world\/assets\/.+\.png$/);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://cdn.example.com/test-image.png",
+      expect.objectContaining({
+        redirect: "follow"
+      })
+    );
+    const assetResponse = await app.inject({
+      method: "GET",
+      url: body.url
+    });
+    expect(assetResponse.statusCode).toBe(200);
+
+    globalThis.fetch = originalFetch;
+
+    await new Promise<void>((resolve, reject) => {
+      imageServer.close((error) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+
+        resolve();
+      });
+    });
+    await app.close();
+  });
+
   it("POST /api/worlds/:worldId/cards/:cardId/generate-image-prompt returns a prompt string", async () => {
     const dataRoot = await mkdtemp(join(tmpdir(), "world-api-"));
     tempDirs.push(dataRoot);
@@ -2086,6 +2703,124 @@ describe("api app", () => {
     const response = await app.inject({
       method: "POST",
       url: "/api/worlds/ember-reach/cards/char-ashwalker/generate-image-prompt"
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = response.json() as { prompt: string };
+    expect(typeof body.prompt).toBe("string");
+    expect(body.prompt.length).toBeGreaterThan(0);
+    expect(body.prompt).toContain("Ashwalker");
+
+    await app.close();
+  });
+
+  it("POST /api/worlds/:worldId/characters/:characterId/generate-image-prompt returns a prompt string", async () => {
+    const dataRoot = await mkdtemp(join(tmpdir(), "world-api-"));
+    tempDirs.push(dataRoot);
+    const config: AppConfig = { data_root: dataRoot };
+    const app = buildApp(config);
+
+    await app.inject({
+      method: "POST",
+      url: "/api/worlds",
+      payload: {
+        title: "Ember Reach",
+        summary: "A volcanic frontier",
+        default_language: "zh-CN"
+      }
+    });
+
+    await app.inject({
+      method: "PUT",
+      url: "/api/worlds/ember-reach/characters/ashwalker",
+      payload: {
+        id: "ashwalker",
+        kind: "character",
+        name: "Ashwalker",
+        summary: "A wanderer who walks through volcanic ash fields.",
+        status: "draft",
+        basics: {
+          aliases: [],
+          gender: "",
+          age: "",
+          identity: "Ranger",
+          faction_ids: [],
+          origin_region_id: null,
+          race_or_type: "Human"
+        },
+        appearance: {
+          description: "Ash-stained cloak and ember-lit eyes.",
+          body_shape: "",
+          outfit: "Travel-worn ranger leathers",
+          signature_items: ["obsidian spear"],
+          habits: ""
+        },
+        personality: {
+          traits: ["stoic", "watchful"],
+          core_desire: "",
+          core_fear: "",
+          belief: "",
+          weakness: "",
+          core_conflict: ""
+        },
+        background: {
+          history: "",
+          key_events: [],
+          trauma_or_turning_points: [],
+          current_position_origin: "Ember Reach"
+        },
+        relationships: [],
+        attributes: {
+          strength: 3,
+          constitution: 3,
+          technique: 3,
+          intelligence: 3,
+          faith: 3,
+          charisma: 3
+        },
+        current_state: {
+          physical_state: "",
+          mental_state: "",
+          disability_or_abnormality: "",
+          current_situation: ""
+        },
+        knowledge_bindings: [],
+        grid_inventory: {
+          version: 1,
+          containers: [],
+          entries: []
+        },
+        resources: {
+          wealth: ""
+        },
+        vitals: {
+          hp_current: 10,
+          hp_max: 10,
+          mp_current: 0,
+          mp_max: 0
+        },
+        skills: [],
+        inventory: [],
+        created_at: "2026-04-13T00:00:00.000Z",
+        updated_at: "2026-04-13T00:00:00.000Z"
+      }
+    });
+
+    await app.inject({
+      method: "PUT",
+      url: "/api/settings",
+      payload: {
+        provider: "fake",
+        baseUrl: "https://fake.local/v1",
+        model: "fake-model",
+        apiKey: "fake-key",
+        preset: "custom"
+      }
+    });
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/worlds/ember-reach/characters/ashwalker/generate-image-prompt"
     });
 
     expect(response.statusCode).toBe(200);

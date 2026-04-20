@@ -6,17 +6,23 @@ import { registerProjectHomeRoutes } from "./routes/project-home";
 import { registerProjectRoutes } from "./routes/projects";
 import { registerSettingsRoutes } from "./routes/settings";
 import { registerModuleRoutes } from "./routes/modules";
+import { registerWorldRoutes } from "./routes/worlds";
 
-const allowedOrigins = new Set([
-  "http://127.0.0.1:5173",
-  "http://localhost:5173"
-]);
+const localDevOriginPattern = /^http:\/\/(?:localhost|127\.0\.0\.1):\d+$/;
+
+function isAllowedOrigin(origin: string | undefined): boolean {
+  if (origin === undefined) {
+    return true;
+  }
+
+  return localDevOriginPattern.test(origin);
+}
 
 export function buildApp(config: AppConfig): FastifyInstance {
   const app = Fastify();
   app.register(cors, {
     origin(origin, callback) {
-      if (origin === undefined || allowedOrigins.has(origin)) {
+      if (isAllowedOrigin(origin)) {
         callback(null, true);
         return;
       }
@@ -29,5 +35,6 @@ export function buildApp(config: AppConfig): FastifyInstance {
   registerModuleRoutes(app, config);
   registerSettingsRoutes(app, config);
   registerAiRoutes(app, config);
+  registerWorldRoutes(app, config);
   return app;
 }

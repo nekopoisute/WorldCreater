@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@fastify/cors": "^10.0.2",
+    "@world/companion": "0.0.1",
     "@world/domain": "0.0.1",
     "@world/llm": "0.0.1",
     "@world/server": "0.0.1",

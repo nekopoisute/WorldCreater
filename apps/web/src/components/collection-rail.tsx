@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { getCollectionLabel, uiCopy } from "../lib/ui-copy";
 
 export function CollectionRail({
   projectId,
@@ -9,19 +10,19 @@ export function CollectionRail({
 }) {
   return (
     <section className="home-card">
-      <h2>Collections</h2>
+      <h2>{uiCopy.projectHome.collections}</h2>
       {collections.length > 0 ? (
         <ul className="collection-rail">
           {collections.map((collection) => (
             <li key={collection.id}>
               <Link to={`/projects/${projectId}/collections/${collection.id}`}>
-                {collection.label} ({collection.count})
+                {getCollectionLabel(collection.label)} ({collection.count})
               </Link>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="home-card__empty">No collections yet. Create the first page to begin.</p>
+        <p className="home-card__empty">{uiCopy.projectHome.emptyCollections}</p>
       )}
     </section>
   );

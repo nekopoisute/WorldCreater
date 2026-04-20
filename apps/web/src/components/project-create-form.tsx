@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { uiCopy } from "../lib/ui-copy";
 
 type Props = {
   onCreate(input: {
@@ -26,20 +27,14 @@ export function ProjectCreateForm({ onCreate }: Props) {
       }}
     >
       <label>
-        Project Title
-        <input
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-        />
+        {uiCopy.fields.projectTitle}
+        <input value={title} onChange={(event) => setTitle(event.target.value)} />
       </label>
       <label>
-        Summary
-        <textarea
-          value={summary}
-          onChange={(event) => setSummary(event.target.value)}
-        />
+        {uiCopy.fields.summary}
+        <textarea value={summary} onChange={(event) => setSummary(event.target.value)} />
       </label>
-      <button type="submit">Create Project</button>
+      <button type="submit">{uiCopy.actions.createProject}</button>
     </form>
   );
 }

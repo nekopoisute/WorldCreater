@@ -12,6 +12,7 @@ export type CreateProjectInput = {
 };
 
 const PROJECT_SUBDIRECTORIES = [
+  "modules/characters",
   "modules/rules",
   "modules/geography",
   "modules/civilizations",

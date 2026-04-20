@@ -19,3 +19,4 @@ export * from "./ai-skill-repository";
 export * from "./entity-index-service";
 export * from "./deletion-service";
 export * from "./character-migration";
+export * from "./map-repository";

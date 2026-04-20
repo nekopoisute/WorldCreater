@@ -10,6 +10,7 @@ import type {
   ValidationIssue,
   WorldModuleRecord
 } from "../lib/api-client";
+import { uiCopy } from "../lib/ui-copy";
 
 function mergeSuggestionResults(
   left: AiSuggestionResult | null,
@@ -83,7 +84,7 @@ export function ModulePage({
         }
       } catch (error) {
         if (isActive) {
-          setLoadError(error instanceof Error ? error.message : "Failed to load page.");
+          setLoadError(error instanceof Error ? error.message : uiCopy.module.loadFailed);
         }
       }
     }
@@ -100,7 +101,7 @@ export function ModulePage({
   }
 
   if (!module) {
-    return <main className="page-state">Loading page...</main>;
+    return <main className="page-state">{uiCopy.module.loading}</main>;
   }
 
   return (

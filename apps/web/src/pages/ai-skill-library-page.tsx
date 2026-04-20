@@ -50,7 +50,7 @@ export function AiSkillLibraryPage({
     id: `ai-skill-${Date.now()}`,
     kind: "ai-skill",
     title: "未命名 AI 技能",
-    prompt: "",
+    prompt: "请在这里描述技能要生成的内容、语气和输出要求。",
     output_format: "markdown"
   });
 

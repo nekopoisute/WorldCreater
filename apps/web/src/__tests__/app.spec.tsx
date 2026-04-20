@@ -8,13 +8,38 @@ afterEach(() => {
   window.history.replaceState({}, "", "/");
 });
 
-function mockEmptyCardList() {
+function mockWorkbenchFetches() {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
 
+      if (url.endsWith("/api/worlds/glass-harbor")) {
+        return new Response(
+          JSON.stringify({
+            id: "glass-harbor",
+            title: "Glass Harbor",
+            summary: "Tidebound intrigue"
+          }),
+          {
+            status: 200,
+            headers: {
+              "Content-Type": "application/json"
+            }
+          }
+        );
+      }
+
       if (url.endsWith("/api/worlds/glass-harbor/cards")) {
+        return new Response(JSON.stringify([]), {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json"
+          }
+        });
+      }
+
+      if (url.endsWith("/api/worlds/glass-harbor/maps")) {
         return new Response(JSON.stringify([]), {
           status: 200,
           headers: {
@@ -30,12 +55,14 @@ function mockEmptyCardList() {
 
 describe("App route copy", () => {
   it.each([
-    ["/worlds/glass-harbor/maps", "地图与地区"],
+    ["/worlds/glass-harbor/maps", "地图绘制"],
     ["/worlds/glass-harbor/timeline", "时间线与事件"],
     ["/worlds/glass-harbor/factions", "势力与组织"],
-    ["/worlds/glass-harbor/relationships", "关系网"]
-  ])("renders clean Chinese headings for %s", async (route, heading) => {
-    mockEmptyCardList();
+    ["/worlds/glass-harbor/relationships", "关系网"],
+    ["/worlds/glass-harbor/items", "物品道具库"],
+    ["/worlds/glass-harbor/flora", "生物百科"]
+  ])("renders expected headings for %s", async (route, heading) => {
+    mockWorkbenchFetches();
     window.history.pushState({}, "", route);
 
     render(<App />);
@@ -48,7 +75,7 @@ describe("App route copy", () => {
     ["/worlds/glass-harbor/character-skills/arc-blade", "arc-blade"],
     ["/worlds/glass-harbor/ai-skills/forge", "forge"]
   ])("does not render removed route %s", (route, heading) => {
-    mockEmptyCardList();
+    mockWorkbenchFetches();
     window.history.pushState({}, "", route);
 
     render(<App />);
@@ -57,12 +84,12 @@ describe("App route copy", () => {
     expect(document.body.innerHTML).toBe("<div></div>");
   });
 
-  it("renders clean Chinese empty copy on the maps page", async () => {
-    mockEmptyCardList();
+  it("renders the empty state on the maps page", async () => {
+    mockWorkbenchFetches();
     window.history.pushState({}, "", "/worlds/glass-harbor/maps");
 
     render(<App />);
 
-    expect(await screen.findByText("还没有地区卡。先建立一个空间节点，把城市、道路和边界拉进系统。")).toBeTruthy();
+    expect(await screen.findByText("还没有地图。先在上面创建第一张可编辑地图。")).toBeTruthy();
   });
 });

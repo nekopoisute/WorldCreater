@@ -1,14 +1,17 @@
 import { useEffect, useState } from "react";
-import { AppShell } from "../components/app-shell";
 import { ProviderSettingsForm } from "../components/provider-settings-form";
+import { WorkbenchShell } from "../components/workbench-shell";
 import type { ApiClient, AppSettingsInput } from "../lib/api-client";
+import { getPresetLabel, getProviderLabel, uiCopy } from "../lib/ui-copy";
 
 const DEFAULT_FAKE_SETTINGS: AppSettingsInput = {
   provider: "fake",
   baseUrl: "https://fake.local/v1",
   model: "fake-model",
   apiKey: "local-development",
-  preset: "custom"
+  preset: "custom",
+  comfyui_url: "",
+  image_model: ""
 };
 
 const CRAZYROUTER_PRESET: Pick<AppSettingsInput, "provider" | "baseUrl" | "model" | "preset"> = {
@@ -40,12 +43,16 @@ export function SettingsPage({
             baseUrl: settings.baseUrl,
             model: settings.model,
             apiKey: settings.apiKey,
-            preset: settings.preset
+            preset: settings.preset,
+            comfyui_url: settings.comfyui_url ?? "",
+            image_model: settings.image_model ?? "",
+            image_base_url: settings.image_base_url ?? "",
+            image_api_key: settings.image_api_key ?? ""
           });
         }
       } catch (error) {
         if (isActive) {
-          setStatus(error instanceof Error ? error.message : "Failed to load settings.");
+          setStatus(error instanceof Error ? error.message : uiCopy.settings.loadFailed);
         }
       } finally {
         if (isActive) {
@@ -62,14 +69,11 @@ export function SettingsPage({
   }, [api]);
 
   return (
-    <AppShell title="Settings">
+    <WorkbenchShell title={uiCopy.settings.title} section="skills">
       <section className="hero-card">
-        <p className="eyebrow">Settings</p>
-        <h1>Local AI Provider</h1>
-        <p>
-          Configure the OpenAI-compatible provider used for project review, module
-          completion, and draft derivation.
-        </p>
+        <p className="eyebrow">{uiCopy.settings.eyebrow}</p>
+        <h1>{uiCopy.settings.heading}</h1>
+        <p>{uiCopy.settings.lead}</p>
       </section>
 
       <div className="settings-grid">
@@ -82,7 +86,7 @@ export function SettingsPage({
               ...CRAZYROUTER_PRESET,
               apiKey: current.apiKey === DEFAULT_FAKE_SETTINGS.apiKey ? "" : current.apiKey
             }));
-            setStatus("CrazyRouter preset applied.");
+            setStatus(uiCopy.settings.presetApplied);
           }}
           onSave={async () => {
             const saved = await api.saveSettings(form);
@@ -91,41 +95,45 @@ export function SettingsPage({
               baseUrl: saved.baseUrl,
               model: saved.model,
               apiKey: saved.apiKey,
-              preset: saved.preset
+              preset: saved.preset,
+              comfyui_url: saved.comfyui_url ?? "",
+              image_model: saved.image_model ?? "",
+              image_base_url: saved.image_base_url ?? "",
+              image_api_key: saved.image_api_key ?? ""
             });
-            setStatus("Settings saved.");
+            setStatus(uiCopy.settings.saved);
           }}
         />
 
         <section className="settings-card settings-card--sidebar">
-          <p className="eyebrow">Current State</p>
-          <h2>Connection Summary</h2>
-          {isLoading ? <p>Loading saved settings...</p> : null}
+          <p className="eyebrow">{uiCopy.settings.currentState}</p>
+          <h2>{uiCopy.settings.summary}</h2>
+          {isLoading ? <p>{uiCopy.settings.loading}</p> : null}
           <dl className="settings-summary">
             <div>
-              <dt>Provider</dt>
-              <dd>{form.provider}</dd>
+              <dt>{uiCopy.fields.provider}</dt>
+              <dd>{getProviderLabel(form.provider)}</dd>
             </div>
             <div>
-              <dt>Preset</dt>
-              <dd>{form.preset}</dd>
+              <dt>{uiCopy.fields.preset}</dt>
+              <dd>{getPresetLabel(form.preset)}</dd>
             </div>
             <div>
-              <dt>Base URL</dt>
+              <dt>{uiCopy.fields.baseUrl}</dt>
               <dd>{form.baseUrl}</dd>
             </div>
             <div>
-              <dt>Model</dt>
+              <dt>{uiCopy.fields.model}</dt>
               <dd>{form.model}</dd>
             </div>
           </dl>
           <div className="settings-banner">
-            <strong>Stored locally</strong>
-            <p>Your API key stays in the local app data folder and is reused by the API.</p>
+            <strong>{uiCopy.settings.localStorage}</strong>
+            <p>{uiCopy.settings.localStorageHelp}</p>
           </div>
           {status ? <p className="inline-status">{status}</p> : null}
         </section>
       </div>
-    </AppShell>
+    </WorkbenchShell>
   );
 }

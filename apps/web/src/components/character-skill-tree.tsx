@@ -336,20 +336,17 @@ export function CharacterSkillTree({
 
       <div className="wb-section-heading">
         <div>
-          <p className="wb-kicker">{"学习路径"}</p>
-          <h2>{"技能树"}</h2>
+          <p className="wb-kicker">{"天赋"}</p>
+          <h2>{"天赋树"}</h2>
         </div>
         <div className="picker-anchor">
-          {pickerOpen ? (
-            <div className="picker-backdrop" onClick={() => setPickerOpen(false)} />
-          ) : null}
           <button
             className="wb-button wb-button--compact"
             type="button"
             disabled={pickerItems.length === 0}
             onClick={() => setPickerOpen((o) => !o)}
           >
-            {"+ 添加技能"}
+            {"+ 习得技能"}
           </button>
           {pickerOpen ? (
             <PickerPopup
@@ -368,8 +365,8 @@ export function CharacterSkillTree({
       {learnedSkillRecords.length === 0 ? (
         <p className="wb-lead">
           {allSkills.length === 0
-            ? "尚未创建技能库。先前往人物技能库添加技能。"
-            : "尚未学习任何技能。点击「+ 添加技能」开始。"}
+            ? "尚未创建技能库。先前往人物技能库习得技能。"
+            : "尚未学习任何技能。点击「+ 习得技能」开始。"}
         </p>
       ) : (
         <>

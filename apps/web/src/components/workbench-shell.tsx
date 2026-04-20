@@ -1,45 +1,46 @@
 import type { PropsWithChildren } from "react";
 import { Link } from "react-router-dom";
+import { uiCopy } from "../lib/ui-copy";
 
 type WorkbenchShellProps = PropsWithChildren<{
   title: string;
   worldId?: string;
   section?: string;
+  fullscreen?: boolean;
 }>;
 
-const SECTION_LABELS = [
-  ["overview", "世界总览"],
-  ["dimensions", "二十五维度"],
-  ["maps", "地图与地区"],
-  ["timeline", "时间线与事件"],
-  ["factions", "势力与组织"],
-  ["characters", "人物档案"],
-  ["relationships", "关系网"],
-  ["character-skills", "人物技能库"],
-  ["ai-skills", "AI技能库"],
-  ["packs", "卡包工坊"],
-  ["generations", "生成记录"]
-] as const;
+const SECTION_LABELS = uiCopy.workbench.sections;
 
 export function WorkbenchShell({
   title,
   worldId,
   section,
+  fullscreen = false,
   children
 }: WorkbenchShellProps) {
+  if (fullscreen) {
+    return (
+      <div className="workbench-shell workbench-shell--fullscreen">
+        <main className="workbench-shell__main workbench-shell__main--fullscreen">{children}</main>
+      </div>
+    );
+  }
+
   return (
     <div className="workbench-shell">
       <aside className="workbench-shell__rail">
         <Link className="workbench-shell__brand" to="/">
-          Worldbuilding Workbench
+          {uiCopy.workbench.brand}
         </Link>
-        <p className="workbench-shell__eyebrow">Knowledge Workspace</p>
+        <p className="workbench-shell__eyebrow">{uiCopy.workbench.eyebrow}</p>
         <div className="workbench-shell__world">
-          <span className="workbench-shell__world-label">Current</span>
+          <span className="workbench-shell__world-label">
+            {uiCopy.workbench.currentPage}
+          </span>
           <strong>{title}</strong>
         </div>
-        <nav className="workbench-shell__nav">
-          {SECTION_LABELS.map(([id, label]) => {
+        <nav className="workbench-shell__nav workbench-shell__nav--packed">
+          {SECTION_LABELS.map(({ id, label }) => {
             const href =
               !worldId
                 ? "/settings"
@@ -57,15 +58,19 @@ export function WorkbenchShell({
                             ? `/worlds/${worldId}/characters`
                             : id === "relationships"
                               ? `/worlds/${worldId}/relationships`
-                              : id === "character-skills"
-                                ? `/worlds/${worldId}/character-skills`
-                                : id === "ai-skills"
-                                  ? `/worlds/${worldId}/ai-skills`
-                                  : id === "packs"
-                                    ? `/worlds/${worldId}/packs`
-                                    : id === "generations"
-                                      ? `/worlds/${worldId}/generations`
-                                      : `/worlds/${worldId}`;
+                              : id === "items"
+                                ? `/worlds/${worldId}/items`
+                                : id === "flora"
+                                  ? `/worlds/${worldId}/flora`
+                                  : id === "character-skills"
+                                    ? `/worlds/${worldId}/character-skills`
+                                    : id === "ai-skills"
+                                      ? `/worlds/${worldId}/ai-skills`
+                                      : id === "packs"
+                                        ? `/worlds/${worldId}/packs`
+                                        : id === "generations"
+                                          ? `/worlds/${worldId}/generations`
+                                          : `/worlds/${worldId}`;
 
             return (
               <Link
@@ -79,8 +84,8 @@ export function WorkbenchShell({
           })}
         </nav>
         <nav className="workbench-shell__footer-nav">
-          <Link to="/">世界列表</Link>
-          <Link to="/settings">LLM 设置</Link>
+          <Link to="/">{uiCopy.workbench.worldList}</Link>
+          <Link to="/settings">{uiCopy.app.settings}</Link>
         </nav>
       </aside>
       <main className="workbench-shell__main">{children}</main>

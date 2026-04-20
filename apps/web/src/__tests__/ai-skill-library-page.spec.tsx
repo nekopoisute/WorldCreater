@@ -47,7 +47,9 @@ describe("AiSkillLibraryPage", () => {
     expect(screen.queryByRole("link", { name: "角色扩展" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "编辑" }));
-    fireEvent.change(screen.getByLabelText("技能标题"), { target: { value: "角色扩展（更新）" } });
+    fireEvent.change(screen.getByLabelText("技能标题"), {
+      target: { value: "角色扩展（更新）" }
+    });
     fireEvent.click(screen.getByRole("button", { name: "保存修改" }));
 
     await waitFor(() =>
@@ -70,14 +72,14 @@ describe("AiSkillLibraryPage", () => {
     confirmSpy.mockRestore();
   });
 
-  it("creates a new draft from the empty state", async () => {
+  it("creates a new draft from the empty state with a non-empty prompt", async () => {
     const api = {
       listAiSkills: vi.fn().mockResolvedValue([]),
       saveAiSkill: vi.fn().mockResolvedValue({
         id: "ai-skill-123",
         kind: "ai-skill",
         title: "未命名 AI 技能",
-        prompt: "",
+        prompt: "请在这里描述技能要生成的内容、语气和输出要求。",
         output_format: "markdown",
         updated_at: "2026-04-07T00:00:00.000Z"
       }),
@@ -104,6 +106,7 @@ describe("AiSkillLibraryPage", () => {
         "glass-harbor",
         expect.objectContaining({
           title: "未命名 AI 技能",
+          prompt: "请在这里描述技能要生成的内容、语气和输出要求。",
           output_format: "markdown"
         })
       )
@@ -115,7 +118,7 @@ describe("AiSkillLibraryPage", () => {
       id: "ai-skill-123",
       kind: "ai-skill" as const,
       title: "未命名 AI 技能",
-      prompt: "",
+      prompt: "请在这里描述技能要生成的内容、语气和输出要求。",
       output_format: "markdown" as const,
       updated_at: "2026-04-07T00:00:00.000Z"
     };
@@ -195,14 +198,17 @@ describe("AiSkillLibraryPage", () => {
   });
 
   it("ignores a stale initial load that resolves after a local save", async () => {
-    let resolveList: ((skills: Array<{
-      id: string;
-      kind: "ai-skill";
-      title: string;
-      prompt: string;
-      output_format: "markdown" | "json";
-      updated_at: string;
-    }>) => void) | undefined;
+    let resolveList:
+      | ((skills: Array<{
+          id: string;
+          kind: "ai-skill";
+          title: string;
+          prompt: string;
+          output_format: "markdown" | "json";
+          updated_at: string;
+        }>) => void)
+      | undefined;
+
     const api = {
       listAiSkills: vi.fn().mockImplementation(
         () =>
@@ -214,7 +220,7 @@ describe("AiSkillLibraryPage", () => {
         id: "ai-skill-123",
         kind: "ai-skill",
         title: "未命名 AI 技能",
-        prompt: "",
+        prompt: "请在这里描述技能要生成的内容、语气和输出要求。",
         output_format: "markdown",
         updated_at: "2026-04-07T00:00:00.000Z"
       }),
@@ -241,7 +247,7 @@ describe("AiSkillLibraryPage", () => {
         id: "stale-skill",
         kind: "ai-skill",
         title: "旧技能",
-        prompt: "",
+        prompt: "旧提示词",
         output_format: "markdown",
         updated_at: "2026-04-05T00:00:00.000Z"
       }

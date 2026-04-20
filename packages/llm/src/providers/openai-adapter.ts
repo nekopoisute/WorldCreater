@@ -9,5 +9,11 @@ export const openaiAdapter: ProviderAdapter = {
   },
   async reviewProject() {
     throw new Error("OpenAI adapter not configured yet.");
+  },
+  async coWriteDimension() {
+    throw new Error("OpenAI adapter not configured yet.");
+  },
+  async generateDimensionSection() {
+    throw new Error("OpenAI adapter not configured yet.");
   }
 };

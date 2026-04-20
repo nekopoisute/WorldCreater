@@ -9,5 +9,11 @@ export const openrouterAdapter: ProviderAdapter = {
   },
   async reviewProject() {
     throw new Error("OpenRouter adapter not configured yet.");
+  },
+  async coWriteDimension() {
+    throw new Error("OpenRouter adapter not configured yet.");
+  },
+  async generateDimensionSection() {
+    throw new Error("OpenRouter adapter not configured yet.");
   }
 };

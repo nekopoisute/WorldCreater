@@ -7,6 +7,7 @@ import {
 } from "@world/domain";
 
 const MODULE_FOLDER_BY_TYPE = {
+  character: "modules/characters",
   rule: "modules/rules",
   geography: "modules/geography",
   civilization: "modules/civilizations",

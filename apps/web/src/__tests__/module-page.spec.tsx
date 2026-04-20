@@ -66,17 +66,17 @@ describe("ModulePage", () => {
     );
 
     expect(await screen.findByDisplayValue("Storm Oath")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Complete Module" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Apply summary" }));
+    fireEvent.click(screen.getByRole("button", { name: "\u8865\u5168\u9875\u9762" }));
+    fireEvent.click(await screen.findByRole("button", { name: "\u5e94\u7528\u5230\u6458\u8981" }));
 
     await waitFor(() =>
-      expect((screen.getByLabelText("Summary") as HTMLTextAreaElement).value).toBe(
+      expect((screen.getByLabelText("\u6458\u8981") as HTMLTextAreaElement).value).toBe(
         "A sacred silence law."
       )
     );
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Create Draft: Wardens of the Oath" })
+      screen.getByRole("button", { name: "\u521b\u5efa\u8349\u7a3f\uff1aWardens of the Oath" })
     );
 
     await waitFor(() =>

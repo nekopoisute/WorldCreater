@@ -1,4 +1,8 @@
-import type { WorldModule } from "@world/domain";
+import type {
+  DimensionRecord,
+  DimensionSuggestionWorkspace,
+  WorldModule
+} from "@world/domain";
 
 export type ModuleDescriptor = Pick<
   WorldModule,
@@ -60,10 +64,68 @@ export type ReviewResult = {
   issues: ReviewIssue[];
 };
 
+export type DimensionCoWritingMode =
+  | "structure-field"
+  | "essay-section"
+  | "evidence"
+  | "review"
+  | "custom-section";
+
+export type DimensionCoWritingInput = {
+  record: DimensionRecord;
+  mode: DimensionCoWritingMode;
+  target_id?: string;
+  prompt: string;
+};
+
+export type DimensionSuggestionResult = Pick<
+  DimensionSuggestionWorkspace,
+  "structure_suggestions" | "essay_suggestions" | "evidence_suggestions" | "section_suggestions"
+>;
+
+export type DimensionSectionGenerationInput = {
+  world: {
+    id: string;
+    title: string;
+    summary?: string;
+  };
+  dimension: {
+    id: DimensionRecord["dimension_id"];
+    title: string;
+    summary: string;
+  };
+  target_section: {
+    id: string;
+    title: string;
+    body: string;
+    pinned: boolean;
+  };
+  sibling_sections: Array<{
+    id: string;
+    title: string;
+    body_excerpt: string;
+  }>;
+  evidence: Array<{
+    entity_id: string;
+    entity_kind: string;
+    group_id: "direct" | "indirect" | "exception";
+    title?: string;
+    summary?: string;
+    reason: string;
+  }>;
+  user_prompt: string;
+};
+
 export type ProviderAdapter = {
   completeModule(input: ProviderInput): Promise<AiSuggestionResult>;
   deriveModules(input: ProviderInput): Promise<AiSuggestionResult>;
   reviewProject(input: ProjectReviewInput): Promise<ReviewResult>;
+  coWriteDimension(
+    input: DimensionCoWritingInput
+  ): Promise<DimensionSuggestionResult>;
+  generateDimensionSection(
+    input: DimensionSectionGenerationInput
+  ): Promise<DimensionSuggestionResult>;
 };
 
 export function createEmptyAiSuggestionResult(): AiSuggestionResult {
@@ -72,5 +134,14 @@ export function createEmptyAiSuggestionResult(): AiSuggestionResult {
     contentSuggestions: [],
     referenceSuggestions: [],
     derivedDrafts: []
+  };
+}
+
+export function createEmptyDimensionSuggestionResult(): DimensionSuggestionResult {
+  return {
+    structure_suggestions: [],
+    essay_suggestions: [],
+    evidence_suggestions: [],
+    section_suggestions: []
   };
 }

@@ -45,14 +45,16 @@ describe("provider registry", () => {
     ]);
   });
 
-  it("routes project review calls through the selected provider", async () => {
-    const reviewProject = vi.fn().mockResolvedValue({
-      issues: [
+  it("routes dimension section generation calls through the selected provider", async () => {
+    const generateDimensionSection = vi.fn().mockResolvedValue({
+      structure_suggestions: [],
+      essay_suggestions: [],
+      evidence_suggestions: [],
+      section_suggestions: [
         {
-          severity: "warning",
-          code: "semantic_gap",
-          module_id: "rule-storm-oath",
-          message: "No enforcement body is described."
+          section_id: "pinned-origin-myth-0",
+          content: "The harbor's official founding myth says the drowned oracle opened the first tide gate.",
+          reason: "Uses summary and evidence context."
         }
       ]
     });
@@ -60,19 +62,35 @@ describe("provider registry", () => {
     const registry = createProviderRegistry({
       fake: {
         ...fakeAdapter,
-        reviewProject
+        generateDimensionSection
       }
     });
 
-    await registry.reviewProject("fake", {
-      project: {
-        id: "skyfall",
-        title: "Skyfall",
-        summary: "Storm-wrapped islands"
+    const input = {
+      world: {
+        id: "glass-harbor",
+        title: "Glass Harbor",
+        summary: "Tidebound intrigue"
       },
-      modules: []
-    });
+      dimension: {
+        id: "origin-myth" as const,
+        title: "起源母题",
+        summary: "A drowned oracle founded the port."
+      },
+      target_section: {
+        id: "pinned-origin-myth-0",
+        title: "起源传说",
+        body: "",
+        pinned: true
+      },
+      sibling_sections: [],
+      evidence: [],
+      user_prompt: ""
+    };
 
-    expect(reviewProject).toHaveBeenCalledOnce();
+    const result = await registry.generateDimensionSection("fake", input);
+
+    expect(generateDimensionSection).toHaveBeenCalledWith(input);
+    expect(result.section_suggestions[0]?.section_id).toBe("pinned-origin-myth-0");
   });
 });

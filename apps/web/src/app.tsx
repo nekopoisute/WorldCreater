@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { createApiClient } from "./lib/api-client";
+import { uiCopy } from "./lib/ui-copy";
 import { buildStarterCard } from "./lib/worldbuilding-catalog";
 import { AiSkillLibraryPage } from "./pages/ai-skill-library-page";
 import { CardPage } from "./pages/card-page";
@@ -10,6 +11,8 @@ import { CharacterSkillLibraryPage } from "./pages/character-skill-library-page"
 import { DimensionCatalogPage } from "./pages/dimension-catalog-page";
 import { DimensionPage } from "./pages/dimension-page";
 import { GenerationRecordsPage } from "./pages/generation-records-page";
+import { MapEditorPage } from "./pages/map-editor-page";
+import { MapLibraryPage } from "./pages/map-library-page";
 import { PackWorkshopPage } from "./pages/pack-workshop-page";
 import { SettingsPage } from "./pages/settings-page";
 import { WorldDashboardPage } from "./pages/world-dashboard-page";
@@ -24,22 +27,12 @@ export function App() {
         <Route path="/" element={<WorldListPage api={api} />} />
         <Route path="/settings" element={<SettingsPage api={api} />} />
         <Route path="/worlds/:worldId" element={<WorldDashboardPage api={api} />} />
+        <Route path="/worlds/:worldId/dimensions" element={<DimensionCatalogPage api={api} />} />
+        <Route path="/worlds/:worldId/maps" element={<MapLibraryPage api={api} />} />
+        <Route path="/worlds/:worldId/maps/:mapId" element={<MapEditorPage api={api} />} />
         <Route
-          path="/worlds/:worldId/dimensions"
-          element={<DimensionCatalogPage api={api} />}
-        />
-        <Route
-          path="/worlds/:worldId/maps"
-          element={
-            <CardTypeLibraryPage
-              api={api}
-              cardType="region"
-              section="maps"
-              title="地图与地区"
-              createLabel="Create Region Card"
-              emptyCopy="还没有地区卡。先建立一个空间节点，把城市、道路和边界拉进系统。"
-            />
-          }
+          path="/worlds/:worldId/maps/:mapId/workspace"
+          element={<MapEditorPage api={api} fullscreen />}
         />
         <Route
           path="/worlds/:worldId/timeline"
@@ -88,6 +81,32 @@ export function App() {
             />
           }
         />
+        <Route
+          path="/worlds/:worldId/items"
+          element={
+            <CardTypeLibraryPage
+              api={api}
+              cardType="item"
+              section="items"
+              title={uiCopy.cardLibrary.itemsTitle}
+              createLabel={uiCopy.cardLibrary.itemsCreate}
+              emptyCopy={uiCopy.cardLibrary.itemsEmpty}
+            />
+          }
+        />
+        <Route
+          path="/worlds/:worldId/flora"
+          element={
+            <CardTypeLibraryPage
+              api={api}
+              cardType="flora"
+              section="flora"
+              title={uiCopy.cardLibrary.floraTitle}
+              createLabel={uiCopy.cardLibrary.floraCreate}
+              emptyCopy={uiCopy.cardLibrary.floraEmpty}
+            />
+          }
+        />
         <Route path="/worlds/:worldId/characters" element={<CharacterLibraryPage api={api} />} />
         <Route
           path="/worlds/:worldId/characters/:characterId"
@@ -97,10 +116,7 @@ export function App() {
           path="/worlds/:worldId/character-skills"
           element={<CharacterSkillLibraryPage api={api} />}
         />
-        <Route
-          path="/worlds/:worldId/ai-skills"
-          element={<AiSkillLibraryPage api={api} />}
-        />
+        <Route path="/worlds/:worldId/ai-skills" element={<AiSkillLibraryPage api={api} />} />
         <Route path="/worlds/:worldId/cards/:cardId" element={<CardPage api={api} />} />
         <Route path="/worlds/:worldId/packs" element={<PackWorkshopPage api={api} />} />
         <Route

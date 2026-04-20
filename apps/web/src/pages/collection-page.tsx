@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AppShell } from "../components/app-shell";
 import type { ApiClient, WorldModuleRecord } from "../lib/api-client";
+import { getCollectionLabel } from "../lib/ui-copy";
 
 export function CollectionPage({
   api
@@ -18,13 +19,14 @@ export function CollectionPage({
   const collectionType = collectionId.startsWith("type-")
     ? collectionId.slice("type-".length)
     : collectionId;
+  const collectionLabel = getCollectionLabel(collectionType);
   const filteredModules = modules.filter((module) => module.type === collectionType);
 
   return (
-    <AppShell projectId={projectId} title={collectionType}>
+    <AppShell projectId={projectId} title={collectionLabel}>
       <section className="hero-card">
-        <p className="eyebrow">Collection</p>
-        <h1>{collectionType}</h1>
+        <p className="eyebrow">{collectionLabel}</p>
+        <h1>{collectionLabel}</h1>
       </section>
       <section className="home-card">
         <ul className="home-card__list">

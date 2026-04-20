@@ -23,14 +23,14 @@ describe("SettingsPage", () => {
       </MemoryRouter>
     );
 
-    fireEvent.change(await screen.findByLabelText("Provider"), {
+    fireEvent.change(await screen.findByLabelText("\u63d0\u4f9b\u65b9"), {
       target: { value: "openai-compatible" }
     });
-    fireEvent.click(screen.getByRole("button", { name: "Use CrazyRouter Preset" }));
-    fireEvent.change(screen.getByLabelText("API Key"), {
+    fireEvent.click(screen.getByRole("button", { name: "\u5957\u7528 CrazyRouter \u9884\u8bbe" }));
+    fireEvent.change(screen.getByLabelText("API \u5bc6\u94a5"), {
       target: { value: "secret" }
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "\u4fdd\u5b58\u8bbe\u7f6e" }));
 
     await waitFor(() =>
       expect(api.saveSettings).toHaveBeenCalledWith(
@@ -40,5 +40,7 @@ describe("SettingsPage", () => {
         })
       )
     );
+
+    expect(screen.getByText("\u8bbe\u7f6e\u5df2\u4fdd\u5b58\u3002")).toBeTruthy();
   });
 });

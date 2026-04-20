@@ -24,8 +24,11 @@ export const moduleStatusSchema = z.enum(["draft", "stable", "conflicted"]);
 export const cardTypeSchema = z.enum([
   "world",
   "region",
+  "map-region",
   "faction",
   "character",
+  "settlement",
+  "resource-site",
   "event",
   "rule",
   "custom",
@@ -51,7 +54,7 @@ export const appSettingsSchema = z.object({
   model: z.string().min(1),
   apiKey: z.string().min(1),
   preset: z.enum(["custom", "crazyrouter"]).default("custom"),
-  comfyui_url: z.string().default("http://127.0.0.1:8188"),
+  comfyui_url: z.string().default(""),
   image_model: z.string().default(""),
   image_base_url: z.string().optional(),
   image_api_key: z.string().optional(),
@@ -239,6 +242,7 @@ export const dimensionSectionSchema = z
     title: z.string().min(1),
     body: z.string().default(""),
     order: z.number().int().min(0),
+    pinned: z.boolean().default(false),
     created_at: z.string().datetime()
   })
   .strict();
@@ -426,6 +430,102 @@ const characterBackgroundSchema = z.object({
   current_position_origin: z.string().default("")
 });
 
+export const characterKnowledgeBindingScopeSchema = z.enum([
+  "identity",
+  "worldview",
+  "common-sense",
+  "specialized"
+]);
+
+export const characterKnowledgeBindingSchema = z.object({
+  card_id: z.string().min(1),
+  scope: characterKnowledgeBindingScopeSchema.default("worldview"),
+  label: z.string().default(""),
+  note: z.string().default("")
+});
+
+export const characterGridProfileFieldSchema = z.enum([
+  "basics.identity",
+  "basics.race_or_type",
+  "basics.origin_region_id",
+  "background.history",
+  "background.key_events",
+  "background.trauma_or_turning_points",
+  "background.current_position_origin",
+  "personality.belief",
+  "personality.core_desire",
+  "personality.core_fear",
+  "personality.weakness",
+  "personality.core_conflict",
+  "current_state.current_situation",
+  "current_state.mental_state",
+  "current_state.physical_state",
+  "appearance.description",
+  "appearance.outfit",
+  "appearance.signature_items"
+]);
+
+export const characterGridContainerKindSchema = z.enum(["items", "knowledge", "mixed"]);
+
+export const characterGridContainerSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  kind: characterGridContainerKindSchema.default("mixed"),
+  columns: z.number().int().min(1).max(24).default(8),
+  rows: z.number().int().min(1).max(200).default(8),
+  note: z.string().default("")
+});
+
+export const characterGridEntryTypeSchema = z.enum(["item", "knowledge"]);
+
+export const characterGridEntityKindSchema = z.enum([
+  ...sharedDimensionEvidenceEntityKindIds,
+  "dimension",
+  "dimension-section"
+]);
+
+export const characterGridEntrySourceSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("card"),
+    card_id: z.string().min(1)
+  }),
+  z.object({
+    kind: z.literal("entity"),
+    entity_id: z.string().min(1),
+    entity_kind: characterGridEntityKindSchema
+  }),
+  z.object({
+    kind: z.literal("profile"),
+    profile_field: characterGridProfileFieldSchema
+  }),
+  z.object({
+    kind: z.literal("text")
+  })
+]);
+
+export const characterGridEntrySchema = z.object({
+  id: z.string().min(1),
+  entry_type: characterGridEntryTypeSchema.default("knowledge"),
+  container_id: z.string().min(1),
+  x: z.number().int().min(0).default(0),
+  y: z.number().int().min(0).default(0),
+  width: z.number().int().min(1).max(4).default(1),
+  height: z.number().int().min(1).max(4).default(1),
+  title: z.string().default(""),
+  summary: z.string().default(""),
+  note: z.string().default(""),
+  tags: z.array(z.string()).default([]),
+  quantity: z.number().int().min(1).default(1),
+  knowledge_scope: characterKnowledgeBindingScopeSchema.optional(),
+  source: characterGridEntrySourceSchema
+});
+
+export const characterGridInventorySchema = z.object({
+  version: z.literal(1).default(1),
+  containers: z.array(characterGridContainerSchema).default([]),
+  entries: z.array(characterGridEntrySchema).default([])
+});
+
 export const characterProfileSchema = z.object({
   id: z.string().min(1),
   kind: z.literal("character"),
@@ -448,6 +548,7 @@ export const characterProfileSchema = z.object({
     .default([]),
   attributes: z.object({
     strength: scoreSchema,
+    constitution: scoreSchema.default(0),
     technique: scoreSchema,
     intelligence: scoreSchema,
     faith: scoreSchema,
@@ -458,6 +559,12 @@ export const characterProfileSchema = z.object({
     mental_state: z.string().default(""),
     disability_or_abnormality: z.string().default(""),
     current_situation: z.string().default("")
+  }),
+  knowledge_bindings: z.array(characterKnowledgeBindingSchema).default([]),
+  grid_inventory: characterGridInventorySchema.default({
+    version: 1,
+    containers: [],
+    entries: []
   }),
   resources: z.object({
     wealth: z.string().default("")
@@ -534,6 +641,18 @@ export type GenerationTask = z.infer<typeof generationTaskSchema>;
 export type StoryPackExecutionInput = z.infer<typeof storyPackExecutionInputSchema>;
 export type EntityKind = z.infer<typeof entityKindSchema>;
 export type CharacterSkill = z.infer<typeof characterSkillSchema>;
+export type CharacterKnowledgeBindingScope = z.infer<
+  typeof characterKnowledgeBindingScopeSchema
+>;
+export type CharacterKnowledgeBinding = z.infer<typeof characterKnowledgeBindingSchema>;
+export type CharacterGridProfileField = z.infer<typeof characterGridProfileFieldSchema>;
+export type CharacterGridContainerKind = z.infer<typeof characterGridContainerKindSchema>;
+export type CharacterGridContainer = z.infer<typeof characterGridContainerSchema>;
+export type CharacterGridEntryType = z.infer<typeof characterGridEntryTypeSchema>;
+export type CharacterGridEntityKind = z.infer<typeof characterGridEntityKindSchema>;
+export type CharacterGridEntrySource = z.infer<typeof characterGridEntrySourceSchema>;
+export type CharacterGridEntry = z.infer<typeof characterGridEntrySchema>;
+export type CharacterGridInventory = z.infer<typeof characterGridInventorySchema>;
 export type CharacterProfile = z.infer<typeof characterProfileSchema>;
 export type AiSkillEntity = z.infer<typeof aiSkillEntitySchema>;
 export type EntityIndexEntry = z.infer<typeof entityIndexEntrySchema>;

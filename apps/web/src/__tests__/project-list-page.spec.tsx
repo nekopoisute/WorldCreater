@@ -30,16 +30,16 @@ describe("ProjectListPage", () => {
 
     expect(await screen.findByText("Skyfall")).toBeTruthy();
     expect(
-      screen.getByRole("link", { name: "Open Skyfall" }).getAttribute("href")
+      screen.getByRole("link", { name: "\u6253\u5f00 Skyfall" }).getAttribute("href")
     ).toBe("/projects/skyfall");
 
-    fireEvent.change(screen.getByLabelText("Project Title"), {
+    fireEvent.change(screen.getByLabelText("\u9879\u76ee\u6807\u9898"), {
       target: { value: "Sunken Court" }
     });
-    fireEvent.change(screen.getByLabelText("Summary"), {
+    fireEvent.change(screen.getByLabelText("\u6458\u8981"), {
       target: { value: "A drowned legal empire" }
     });
-    fireEvent.click(screen.getByRole("button", { name: "Create Project" }));
+    fireEvent.click(screen.getByRole("button", { name: "\u521b\u5efa\u9879\u76ee" }));
 
     await waitFor(() =>
       expect(api.createProject).toHaveBeenCalledWith({
@@ -51,7 +51,7 @@ describe("ProjectListPage", () => {
 
     expect(
       (
-        await screen.findByRole("link", { name: "Open Sunken Court" })
+        await screen.findByRole("link", { name: "\u6253\u5f00 Sunken Court" })
       ).getAttribute("href")
     ).toBe("/projects/sunken-court");
   });
